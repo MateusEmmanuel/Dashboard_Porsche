@@ -3,223 +3,862 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Dashboard executiva de vendas Porsche com filtros, mapa e insights dinâmicos.">
 <title>Porsche Sales Intelligence</title>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script>
+if (!window.echarts) {
+  document.write('<script src="https://unpkg.com/echarts@5.5.1/dist/echarts.min.js"><\/script>');
+}
+</script>
+
 <style>
 :root{
-  --black:#0b0b0d; --ink:#171719; --graphite:#252528; --muted:#717176;
-  --line:#dedede; --soft:#f5f5f3; --white:#fff; --accent:#d5001c; --gold:#b39a6b;
+  --bg:#f3f3f1;
+  --surface:#ffffff;
+  --surface-2:#f8f8f6;
+  --ink:#0d0d0f;
+  --muted:#6c6c73;
+  --subtle:#9c9ca2;
+  --line:#dededb;
+  --line-soft:#ececea;
+  --red:#d5001c;
+  --red-dark:#9f0015;
+  --gold:#a7864d;
+  --shadow:0 20px 50px rgba(0,0,0,.07);
+  --shadow-soft:0 8px 25px rgba(0,0,0,.045);
+  --radius:18px;
+  --sidebar:294px;
+}
+body.dark{
+  --bg:#09090b;
+  --surface:#131316;
+  --surface-2:#1a1a1e;
+  --ink:#f6f6f4;
+  --muted:#b0b0b5;
+  --subtle:#7e7e86;
+  --line:#303036;
+  --line-soft:#26262b;
+  --shadow:0 20px 55px rgba(0,0,0,.35);
+  --shadow-soft:0 9px 28px rgba(0,0,0,.25);
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#efefed;color:var(--ink)}
-.shell{min-height:100vh;background:linear-gradient(135deg,#f4f4f2 0%,#ececea 100%)}
-.topbar{height:72px;background:#fff;border-bottom:1px solid #ddd;display:flex;align-items:center;justify-content:space-between;padding:0 34px;position:sticky;top:0;z-index:20}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:Inter,Arial,Helvetica,sans-serif;
+  transition:background .35s ease,color .35s ease;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{min-height:100vh}
+.header{
+  height:76px;
+  padding:0 30px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:color-mix(in srgb,var(--surface) 93%,transparent);
+  backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--line);
+  position:sticky;
+  top:0;
+  z-index:50;
+}
 .brand{display:flex;align-items:center;gap:18px}
-.crest{width:34px;height:43px;border:2px solid #a98f58;border-radius:7px 7px 12px 12px;display:grid;place-items:center;font:700 11px Georgia;color:#8b7348;letter-spacing:.5px;background:linear-gradient(160deg,#f3dfaa,#c4a15d)}
-.wordmark{font-family:Georgia,serif;letter-spacing:6px;font-size:18px}
-.topnote{font-size:12px;color:#666;letter-spacing:1.4px;text-transform:uppercase}
-.layout{display:grid;grid-template-columns:270px 1fr;min-height:calc(100vh - 72px)}
-.sidebar{background:#111113;color:#fff;padding:28px 22px;position:sticky;top:72px;height:calc(100vh - 72px);overflow:auto}
-.side-title{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#a7a7ab;margin:0 0 18px}
-.filter{margin:0 0 18px}
-.filter label{display:block;font-size:12px;margin-bottom:8px;color:#dedee2}
-select{width:100%;background:#1e1e21;color:#fff;border:1px solid #3b3b40;border-radius:4px;padding:11px 10px;outline:none}
-select:focus{border-color:#b39a6b}
-.reset{width:100%;margin-top:6px;padding:11px;border:1px solid #777;background:transparent;color:#fff;border-radius:4px;cursor:pointer}
-.reset:hover{background:#fff;color:#111}
-.sidebar-foot{margin-top:28px;padding-top:18px;border-top:1px solid #333;color:#999;font-size:11px;line-height:1.5}
-.main{padding:34px;max-width:1600px;width:100%}
-.hero{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px}
-.eyebrow{font-size:11px;letter-spacing:2.4px;text-transform:uppercase;color:#777;margin-bottom:8px}
-h1{font:400 36px Georgia,serif;margin:0;letter-spacing:.2px}
-.hero p{max-width:500px;color:#64646a;font-size:13px;line-height:1.5;text-align:right;margin:0}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:14px;margin-bottom:18px}
-.card{background:#fff;border:1px solid #dedede;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.035)}
-.kpi{padding:19px 20px;position:relative;overflow:hidden}
-.kpi:before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:#d5001c}
-.kpi-label{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#777}
-.kpi-value{font:400 29px Georgia,serif;margin-top:9px}
-.kpi-sub{font-size:11px;color:#999;margin-top:5px}
-.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;margin-bottom:18px}
-.panel{padding:22px}
-.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.panel-title{font-size:16px;font-weight:600}
-.panel-sub{font-size:11px;color:#888}
-canvas{width:100%;height:300px;display:block}
-.insights{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.insight{padding:19px 20px;min-height:155px;border-top:3px solid #b39a6b}
-.insight h3{font-size:13px;margin:0 0 10px}
-.insight p{font-size:12px;line-height:1.55;color:#666;margin:0}
-.rank{width:100%;border-collapse:collapse;font-size:12px}
-.rank th{text-align:left;color:#888;font-weight:500;border-bottom:1px solid #ddd;padding:8px 5px}
-.rank td{padding:9px 5px;border-bottom:1px solid #eee}
-.rank td:last-child,.rank th:last-child{text-align:right}
-.city-pill{display:inline-block;background:#eee;border-radius:30px;padding:4px 8px}
-.empty{display:grid;place-items:center;height:270px;color:#888;font-size:13px}
-@media(max-width:1100px){.layout{grid-template-columns:1fr}.sidebar{position:relative;top:auto;height:auto}.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.insights{grid-template-columns:1fr}.hero{display:block}.hero p{text-align:left;margin-top:12px}}
-@media(max-width:600px){.main{padding:20px}.kpis{grid-template-columns:1fr}.topnote{display:none}.wordmark{font-size:14px;letter-spacing:4px}}
+.crest{
+  width:38px;height:46px;border:1px solid #8e7346;border-radius:9px 9px 14px 14px;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,#efdca8,#b68a45);
+  color:#2b241a;font:700 13px Georgia,serif;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.32);
+}
+.wordmark{
+  font-family:Georgia,"Times New Roman",serif;
+  letter-spacing:7px;
+  font-size:18px;
+}
+.header-actions{display:flex;align-items:center;gap:10px}
+.btn{
+  border:1px solid var(--line);
+  background:var(--surface);
+  color:var(--ink);
+  border-radius:999px;
+  padding:10px 14px;
+  display:inline-flex;align-items:center;gap:8px;
+  transition:transform .2s ease,border-color .2s ease,background .2s ease;
+}
+.btn:hover{transform:translateY(-2px);border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn.icon{width:42px;height:42px;padding:0;justify-content:center;font-size:18px}
+.mobile-filter{display:none}
+.layout{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr)}
+.sidebar{
+  min-height:calc(100vh - 76px);
+  background:#0e0e10;
+  color:#fff;
+  padding:30px 24px;
+  border-right:1px solid #252529;
+  position:sticky;
+  top:76px;
+  height:calc(100vh - 76px);
+  overflow:auto;
+}
+.side-kicker{
+  font-size:10px;text-transform:uppercase;letter-spacing:2.5px;color:#9d9da5;
+  margin-bottom:8px
+}
+.side-title{font:400 23px Georgia,serif;margin:0 0 28px}
+.filter-group{margin-bottom:18px}
+.filter-group label{
+  display:flex;justify-content:space-between;gap:8px;
+  font-size:11px;letter-spacing:.5px;color:#c7c7cd;margin-bottom:8px
+}
+.filter-group select,.filter-group input{
+  width:100%;
+  border:1px solid #3b3b41;
+  background:#1b1b1f;
+  color:#fff;
+  border-radius:10px;
+  padding:12px 13px;
+  outline:none;
+  transition:border-color .2s ease,box-shadow .2s ease;
+}
+.filter-group select:focus,.filter-group input:focus{
+  border-color:#af9461;box-shadow:0 0 0 3px rgba(175,148,97,.14)
+}
+.date-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sidebar-actions{display:grid;grid-template-columns:1fr;gap:9px;margin-top:22px}
+.side-btn{
+  width:100%;border:1px solid #62626a;color:#fff;background:transparent;
+  padding:12px;border-radius:10px
+}
+.side-btn:hover{background:#fff;color:#111}
+.side-meta{
+  margin-top:28px;border-top:1px solid #303035;padding-top:19px;
+  font-size:11px;line-height:1.65;color:#a5a5ac
+}
+.data-badge{
+  display:inline-flex;align-items:center;gap:7px;border:1px solid #414147;
+  padding:7px 9px;border-radius:999px;margin-bottom:12px
+}
+.dot{width:7px;height:7px;border-radius:50%;background:#47c776;box-shadow:0 0 0 4px rgba(71,199,118,.12)}
+.main{padding:30px;min-width:0}
+.hero{
+  min-height:238px;
+  border-radius:26px;
+  overflow:hidden;
+  position:relative;
+  padding:38px 40px;
+  color:#fff;
+  background:
+    radial-gradient(circle at 82% 35%,rgba(213,0,28,.45),transparent 24%),
+    radial-gradient(circle at 68% 90%,rgba(167,134,77,.24),transparent 28%),
+    linear-gradient(120deg,#0a0a0b 0%,#17171a 55%,#050506 100%);
+  box-shadow:var(--shadow);
+  margin-bottom:18px;
+}
+.hero:before{
+  content:"";
+  position:absolute;inset:auto -5% -58% 42%;height:125%;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:50% 52% 5% 5%;
+  transform:skewX(-13deg) rotate(-4deg);
+}
+.hero:after{
+  content:"";
+  position:absolute;right:6%;bottom:24px;width:34%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);
+  box-shadow:0 -34px 0 rgba(255,255,255,.12),0 34px 0 rgba(255,255,255,.08);
+}
+.hero-content{position:relative;z-index:2;max-width:720px}
+.eyebrow{
+  display:flex;align-items:center;gap:10px;text-transform:uppercase;
+  letter-spacing:2.5px;font-size:10px;color:#d5d5d7;margin-bottom:16px
+}
+.eyebrow:before{content:"";width:35px;height:2px;background:var(--red)}
+.hero h1{font:400 clamp(34px,4.4vw,62px) Georgia,serif;margin:0 0 12px;line-height:.98}
+.hero p{max-width:650px;color:#c4c4c8;line-height:1.55;font-size:14px;margin:0}
+.hero-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}
+.hero-chip{
+  border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);
+  backdrop-filter:blur(10px);padding:8px 11px;border-radius:999px;font-size:11px
+}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:14px;margin-bottom:18px}
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow-soft);
+  transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease;
+}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--line) 45%,var(--ink))}
+.kpi{padding:19px 20px;position:relative;overflow:hidden;min-height:138px}
+.kpi:after{
+  content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;
+  background:linear-gradient(90deg,var(--red),transparent 72%)
+}
+.kpi-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:1.6px;color:var(--muted)}
+.kpi-icon{
+  width:31px;height:31px;border-radius:10px;background:var(--surface-2);
+  display:grid;place-items:center;color:var(--red);font-weight:700
+}
+.kpi-value{font:400 clamp(24px,2vw,34px) Georgia,serif;margin-top:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-sub{font-size:11px;color:var(--subtle);margin-top:5px}
+.grid-main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,.7fr);gap:18px;margin-bottom:18px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.grid-bottom{display:grid;grid-template-columns:.7fr 1.3fr;gap:18px;margin-bottom:18px}
+.panel{padding:22px;min-width:0}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:12px}
+.panel-kicker{text-transform:uppercase;letter-spacing:1.8px;font-size:9px;color:var(--red);margin-bottom:5px}
+.panel-title{font:400 21px Georgia,serif}
+.panel-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.chart{height:360px;width:100%}
+.chart.medium{height:320px}
+.map-card{overflow:hidden}
+.map-controls{display:flex;gap:8px}
+.mini-btn{
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink);
+  border-radius:9px;padding:8px 10px;font-size:11px
+}
+.insight-panel{padding:22px;display:flex;flex-direction:column}
+.insight-list{display:flex;flex-direction:column;gap:12px;margin-top:5px}
+.insight-item{
+  border:1px solid var(--line-soft);
+  background:var(--surface-2);
+  border-radius:14px;padding:15px;
+  position:relative;overflow:hidden
+}
+.insight-item:before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:var(--gold)}
+.insight-item strong{display:block;font-size:12px;margin-bottom:6px}
+.insight-item p{font-size:12px;color:var(--muted);line-height:1.5;margin:0}
+.quality{
+  margin-top:auto;padding-top:18px;border-top:1px solid var(--line-soft);
+  display:flex;align-items:flex-start;gap:10px;color:var(--muted);font-size:11px;line-height:1.45
+}
+.quality-icon{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:var(--surface-2)}
+.table-wrap{overflow:auto;max-height:340px;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{
+  position:sticky;top:0;background:var(--surface);
+  color:var(--muted);font-weight:500;text-align:left;padding:11px 10px;border-bottom:1px solid var(--line)
+}
+tbody td{padding:12px 10px;border-bottom:1px solid var(--line-soft)}
+tbody tr{transition:background .2s ease}
+tbody tr:hover{background:var(--surface-2)}
+.num{text-align:right}
+.pill{
+  display:inline-flex;align-items:center;border-radius:999px;padding:5px 8px;
+  background:var(--surface-2);border:1px solid var(--line-soft)
+}
+.share-bar{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow-soft);
+  padding:18px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  color:var(--muted);font-size:12px
+}
+.share-bar strong{color:var(--ink);display:block;margin-bottom:4px}
+.loading-error{
+  display:none;position:fixed;inset:90px 25px auto auto;z-index:100;
+  max-width:410px;background:#fff5f5;color:#8e0012;border:1px solid #ffc2ca;
+  padding:15px 17px;border-radius:12px;box-shadow:var(--shadow)
+}
+.fade-in{animation:fadeUp .65s ease both}
+.fade-in.delay-1{animation-delay:.08s}.fade-in.delay-2{animation-delay:.16s}.fade-in.delay-3{animation-delay:.24s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(max-width:1250px){
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .grid-main{grid-template-columns:1fr}
+  .insight-panel{min-height:420px}
+}
+@media(max-width:980px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{
+    position:fixed;left:0;top:76px;bottom:0;width:min(92vw,var(--sidebar));
+    height:auto;z-index:60;transform:translateX(-105%);transition:transform .3s ease
+  }
+  .sidebar.open{transform:translateX(0)}
+  .mobile-filter{display:inline-flex}
+  .grid-2,.grid-bottom{grid-template-columns:1fr}
+  .main{padding:20px}
+  .header{padding:0 18px}
+}
+@media(max-width:680px){
+  .header .btn:not(.icon):not(.mobile-filter){display:none}
+  .wordmark{font-size:14px;letter-spacing:4px}
+  .crest{width:33px;height:40px}
+  .kpis{grid-template-columns:1fr 1fr}
+  .hero{padding:30px 24px;min-height:260px}
+  .hero h1{font-size:40px}
+  .chart{height:310px}.chart.medium{height:290px}
+  .share-bar{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:440px){.kpis{grid-template-columns:1fr}.date-grid{grid-template-columns:1fr}}
+@media print{
+  .header,.sidebar,.share-bar,.map-controls{display:none!important}
+  .layout{display:block}.main{padding:0}.card,.hero{break-inside:avoid;box-shadow:none}
+  body{background:#fff}.chart{height:290px}
+}
 </style>
 </head>
 <body>
-<div class="shell">
-<header class="topbar">
-  <div class="brand"><div class="crest">P</div><div class="wordmark">PORSCHE</div></div>
-  <div class="topnote">Sales Intelligence · United States</div>
+<div id="loadingError" class="loading-error">
+  Os gráficos não conseguiram carregar. Verifique a conexão com a internet ou abra o arquivo em um ambiente que permita carregar a biblioteca ECharts.
+</div>
+
+<div class="app">
+<header class="header">
+  <div class="brand">
+    <button class="btn icon mobile-filter" id="mobileFilterBtn" aria-label="Abrir filtros">☰</button>
+    <div class="crest">P</div>
+    <div class="wordmark">PORSCHE</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="csvBtn">↧ Exportar CSV</button>
+    <button class="btn" id="printBtn">⌑ Imprimir / PDF</button>
+    <button class="btn icon" id="themeBtn" aria-label="Alternar tema">◐</button>
+  </div>
 </header>
+
 <div class="layout">
-  <aside class="sidebar">
-    <p class="side-title">Configurar visão</p>
-    <div class="filter"><label>Modelo da Porsche</label><select id="modelFilter"></select></div>
-    <div class="filter"><label>Model Year</label><select id="yearFilter"></select></div>
-    <div class="filter"><label>City</label><select id="cityFilter"></select></div>
-    <div class="filter"><label>Pay Method</label><select id="payFilter"></select></div>
-    <button class="reset" id="resetBtn">Limpar filtros</button>
-    <div class="sidebar-foot">Dashboard interativa criada a partir da base de vendas tratada. Datas inválidas permanecem fora de análises temporais.</div>
-  </aside>
+<aside class="sidebar" id="sidebar">
+  <div class="side-kicker">Porsche Analytics</div>
+  <h2 class="side-title">Configurar visão</h2>
 
-  <main class="main">
-    <section class="hero">
-      <div><div class="eyebrow">Performance comercial</div><h1>Porsche Sales Intelligence</h1></div>
-      <p>Uma visão refinada sobre mix de modelos, preferência por cidade, ano-modelo e comportamento de pagamento.</p>
-    </section>
+  <div class="filter-group">
+    <label for="modelFilter"><span>Modelo da Porsche</span><span id="modelCount"></span></label>
+    <select id="modelFilter"></select>
+  </div>
+  <div class="filter-group">
+    <label for="yearFilter"><span>Model Year</span><span id="yearCount"></span></label>
+    <select id="yearFilter"></select>
+  </div>
+  <div class="filter-group">
+    <label for="cityFilter"><span>City</span><span id="cityCount"></span></label>
+    <select id="cityFilter"></select>
+  </div>
+  <div class="filter-group">
+    <label for="payFilter"><span>Pay Method</span><span id="payCount"></span></label>
+    <select id="payFilter"></select>
+  </div>
+  <div class="filter-group">
+    <label><span>Período de venda</span><span>datas válidas</span></label>
+    <div class="date-grid">
+      <input type="date" id="dateStart" min="2024-03-14" max="2027-10-01">
+      <input type="date" id="dateEnd" min="2024-03-14" max="2027-10-01">
+    </div>
+  </div>
 
-    <section class="kpis">
-      <div class="card kpi"><div class="kpi-label">Veículos vendidos</div><div id="kpiSales" class="kpi-value">—</div><div class="kpi-sub">registros filtrados</div></div>
-      <div class="card kpi"><div class="kpi-label">Receita total</div><div id="kpiRevenue" class="kpi-value">—</div><div class="kpi-sub">valor agregado de vendas</div></div>
-      <div class="card kpi"><div class="kpi-label">Modelo líder</div><div id="kpiModel" class="kpi-value">—</div><div class="kpi-sub">maior volume no recorte</div></div>
-      <div class="card kpi"><div class="kpi-label">Ano-modelo líder</div><div id="kpiYear" class="kpi-value">—</div><div class="kpi-sub">mais vendido no período</div></div>
-    </section>
+  <div class="sidebar-actions">
+    <button class="side-btn" id="resetBtn">Limpar todos os filtros</button>
+  </div>
 
-    <section class="grid">
-      <div class="card panel">
-        <div class="panel-head"><div><div class="panel-title">Principais modelos por cidade</div><div class="panel-sub">Top combinações cidade × modelo</div></div></div>
-        <canvas id="cityModelChart"></canvas>
+  <div class="side-meta">
+    <div class="data-badge"><span class="dot"></span><span>Base carregada</span></div>
+    <div><strong id="sideRecords">100 registros</strong></div>
+    <div>Período válido: <span>2024-03-14 a 2027-10-01</span></div>
+    <div>Linhas sem data válida: <span>24</span></div>
+  </div>
+</aside>
+
+<main class="main">
+  <section class="hero fade-in">
+    <div class="hero-content">
+      <div class="eyebrow">Sales intelligence · United States</div>
+      <h1>Performance, precisão e desejo.</h1>
+      <p>Uma leitura executiva do desempenho comercial Porsche, conectando portfólio, geografia, ano-modelo e comportamento de pagamento.</p>
+      <div class="hero-meta">
+        <span class="hero-chip" id="heroScope">Todos os mercados</span>
+        <span class="hero-chip" id="heroPeriod">Todo o período</span>
+        <span class="hero-chip" id="heroRows">100 vendas analisadas</span>
       </div>
-      <div class="card panel">
-        <div class="panel-head"><div><div class="panel-title">Distribuição por ano-modelo</div><div class="panel-sub">Volume de vendas</div></div></div>
-        <canvas id="yearChart"></canvas>
-      </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="grid">
-      <div class="card panel">
-        <div class="panel-head"><div><div class="panel-title">Ranking por cidade</div><div class="panel-sub">Modelo mais popular em cada mercado</div></div></div>
-        <div style="max-height:360px;overflow:auto"><table class="rank"><thead><tr><th>Cidade</th><th>Modelo líder</th><th>Vendas</th></tr></thead><tbody id="rankingBody"></tbody></table></div>
-      </div>
-      <div class="card panel">
-        <div class="panel-head"><div><div class="panel-title">Formas de pagamento</div><div class="panel-sub">Participação no recorte</div></div></div>
-        <canvas id="payChart"></canvas>
-      </div>
-    </section>
+  <section class="kpis fade-in delay-1">
+    <article class="card kpi"><div class="kpi-head"><div class="kpi-label">Veículos vendidos</div><div class="kpi-icon">#</div></div><div class="kpi-value" id="kpiSales">—</div><div class="kpi-sub">volume no recorte atual</div></article>
+    <article class="card kpi"><div class="kpi-head"><div class="kpi-label">Receita total</div><div class="kpi-icon">$</div></div><div class="kpi-value" id="kpiRevenue">—</div><div class="kpi-sub">valor agregado das vendas</div></article>
+    <article class="card kpi"><div class="kpi-head"><div class="kpi-label">Ticket médio</div><div class="kpi-icon">◇</div></div><div class="kpi-value" id="kpiTicket">—</div><div class="kpi-sub">receita média por veículo</div></article>
+    <article class="card kpi"><div class="kpi-head"><div class="kpi-label">Modelo líder</div><div class="kpi-icon">P</div></div><div class="kpi-value" id="kpiModel">—</div><div class="kpi-sub" id="kpiModelSub">maior volume no recorte</div></article>
+    <article class="card kpi"><div class="kpi-head"><div class="kpi-label">Ano-modelo líder</div><div class="kpi-icon">Y</div></div><div class="kpi-value" id="kpiYear">—</div><div class="kpi-sub" id="kpiYearSub">mais vendido no período</div></article>
+  </section>
 
-    <section class="insights">
-      <div class="card insight"><h3>Insight de portfólio</h3><p id="insight1">—</p></div>
-      <div class="card insight"><h3>Insight geográfico</h3><p id="insight2">—</p></div>
-      <div class="card insight"><h3>Insight de ano-modelo</h3><p id="insight3">—</p></div>
-    </section>
-  </main>
+  <section class="grid-main fade-in delay-2">
+    <article class="card panel map-card">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">Cobertura geográfica</div>
+          <div class="panel-title">Mapa de vendas nos Estados Unidos</div>
+          <div class="panel-sub">Clique em uma cidade para aplicar o filtro automaticamente</div>
+        </div>
+        <div class="map-controls"><button class="mini-btn" id="mapReset">Restaurar mapa</button></div>
+      </div>
+      <div id="mapChart" class="chart"></div>
+    </article>
+
+    <aside class="card insight-panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">Executive brief</div>
+          <div class="panel-title">Insights automáticos</div>
+          <div class="panel-sub">Leitura atualizada a cada filtro</div>
+        </div>
+      </div>
+      <div class="insight-list">
+        <div class="insight-item"><strong>Portfólio</strong><p id="insightPortfolio">—</p></div>
+        <div class="insight-item"><strong>Geografia</strong><p id="insightGeo">—</p></div>
+        <div class="insight-item"><strong>Ano-modelo</strong><p id="insightYear">—</p></div>
+        <div class="insight-item"><strong>Pagamento</strong><p id="insightPay">—</p></div>
+      </div>
+      <div class="quality"><div class="quality-icon">i</div><div id="qualityText">Os registros sem data válida entram na visão geral, mas são excluídos quando um período é selecionado.</div></div>
+    </aside>
+  </section>
+
+  <section class="grid-2 fade-in delay-3">
+    <article class="card panel">
+      <div class="panel-head"><div><div class="panel-kicker">Mix comercial</div><div class="panel-title">Principais modelos vendidos por cidade</div><div class="panel-sub" id="modelCitySub">Top combinações cidade × modelo</div></div></div>
+      <div id="cityModelChart" class="chart medium"></div>
+    </article>
+    <article class="card panel">
+      <div class="panel-head"><div><div class="panel-kicker">Preferência temporal</div><div class="panel-title">Distribuição por ano-modelo</div><div class="panel-sub">Identifica qual geração mais saiu no período selecionado</div></div></div>
+      <div id="yearChart" class="chart medium"></div>
+    </article>
+  </section>
+
+  <section class="grid-bottom fade-in delay-3">
+    <article class="card panel">
+      <div class="panel-head"><div><div class="panel-kicker">Comportamento financeiro</div><div class="panel-title">Formas de pagamento</div><div class="panel-sub">Participação no volume filtrado</div></div></div>
+      <div id="payChart" class="chart medium"></div>
+    </article>
+
+    <article class="card panel">
+      <div class="panel-head"><div><div class="panel-kicker">Popularidade local</div><div class="panel-title">Ranking por cidade</div><div class="panel-sub">Modelo mais popular, participação e ticket médio em cada mercado</div></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Cidade</th><th>Modelo líder</th><th class="num">Vendas</th><th class="num">Participação</th><th class="num">Ticket médio</th></tr></thead>
+          <tbody id="cityTable"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section class="share-bar">
+    <div><strong>Pronto para apresentação e portfólio</strong><span>Use “Imprimir / PDF” para gerar uma versão estática ou exporte o recorte filtrado em CSV.</span></div>
+    <button class="btn primary" id="topBtn">↑ Voltar ao topo</button>
+  </section>
+</main>
 </div>
 </div>
 
 <script>
-const DATA = [{"sale_id": 6, "sale_date": "2024-02-30", "model": "718 Cayman", "model_year": 2022, "sales_price": 79500.0, "mileage": 9800.0, "pay_method": "Credit Card", "city": "Boston", "state": "MA", "status": "Delivered"}, {"sale_id": 7, "sale_date": "2024-03-14", "model": "911 Turbo S", "model_year": 2024, "sales_price": 235000.0, "mileage": 1200.0, "pay_method": "Wire Transfer", "city": "Seattle", "state": "WA", "status": "Delivered"}, {"sale_id": 8, "sale_date": "2024-04-18", "model": "Cayenne Coupe", "model_year": 2023, "sales_price": 112750.0, "mileage": 6400.0, "pay_method": "Financing", "city": "Austin", "state": "TX", "status": "In Transit"}, {"sale_id": 9, "sale_date": "2024-04-31", "model": "Macan S", "model_year": 2021, "sales_price": 68900.0, "mileage": 28.0, "pay_method": "Cash", "city": "Denver", "state": "CO", "status": "Pending"}, {"sale_id": 10, "sale_date": "2024-05-22", "model": "Taycan 4S", "model_year": 2024, "sales_price": 121000.0, "mileage": 0.0, "pay_method": "Bank Transfer", "city": "Los Angeles", "state": "CA", "status": "Delivered"}, {"sale_id": 11, "sale_date": "2024-08-06", "model": "Panamera 4", "model_year": 2023, "sales_price": 104500.0, "mileage": 14500.0, "pay_method": "Credit Card", "city": "Miami", "state": "FL", "status": "Cancelled"}, {"sale_id": 12, "sale_date": "2024-07-11", "model": "911 Carrera S", "model_year": 2020, "sales_price": 96300.0, "mileage": 41000.0, "pay_method": "Lease", "city": "New York", "state": "NY", "status": "Delivered"}, {"sale_id": 13, "sale_date": "INVALID", "model": "Cayenne E-Hybrid", "model_year": 2022, "sales_price": 89750.0, "mileage": 11744.0, "pay_method": "Bank Transfer", "city": "San Diego", "state": "CA", "status": "Pending Approval"}, {"sale_id": 14, "sale_date": "2024-08-19", "model": "718 Boxster", "model_year": 2021, "sales_price": 73500.0, "mileage": 22300.0, "pay_method": "Debit Card", "city": "Chicago", "state": "IL", "status": "Shipped"}, {"sale_id": 15, "sale_date": "2024-09-02", "model": "Macan GTS", "model_year": 2024, "sales_price": 95000.0, "mileage": 3500.0, "pay_method": "Financing", "city": "Phoenix", "state": "AZ", "status": "In Transit"}, {"sale_id": 16, "sale_date": "2024-09-17", "model": "Taycan Turbo", "model_year": 2023, "sales_price": 153200.5, "mileage": 11.0, "pay_method": "ACH Payment", "city": "Dallas", "state": "TX", "status": "Delivered"}, {"sale_id": 17, "sale_date": "INVALID", "model": "911 GT3", "model_year": 2024, "sales_price": 241000.0, "mileage": 750.0, "pay_method": "Wire Transfer", "city": "Las Vegas", "state": "NV", "status": "Pending"}, {"sale_id": 18, "sale_date": "2024-05-11", "model": "Panamera Turbo S", "model_year": 2022, "sales_price": 132000.0, "mileage": 19250.0, "pay_method": "Cash", "city": "San Jose", "state": "CA", "status": "Delivered"}, {"sale_id": 19, "sale_date": "2024-12-12", "model": "Cayenne Turbo GT", "model_year": 2024, "sales_price": 188000.0, "mileage": 2100.0, "pay_method": "Crypto Payment", "city": "Houston", "state": "TX", "status": "Awaiting Delivery"}, {"sale_id": 20, "sale_date": "2024-12-25", "model": "911 Carrera Cabriolet", "model_year": 2023, "sales_price": 127800.0, "mileage": 12000.0, "pay_method": "Credit Card", "city": "Atlanta", "state": "GA", "status": "Delivered"}, {"sale_id": 21, "sale_date": "2025-01-06", "model": "Macan", "model_year": 2021, "sales_price": 58900.0, "mileage": 33700.0, "pay_method": "Bank Transfer", "city": "Orlando", "state": "FL", "status": "Pending"}, {"sale_id": 22, "sale_date": "INVALID", "model": "718 Spyder RS", "model_year": 2024, "sales_price": 164000.0, "mileage": 900.0, "pay_method": "Financing", "city": "Portland", "state": "OR", "status": "In Transit"}, {"sale_id": 23, "sale_date": "2025-02-14", "model": "Taycan Cross Turismo", "model_year": 2023, "sales_price": 118500.0, "mileage": 7800.0, "pay_method": "Wire Transfer", "city": "Charlotte", "state": "NC", "status": "Delivered"}, {"sale_id": 24, "sale_date": "INVALID", "model": "Cayenne S", "model_year": 2022, "sales_price": 91300.0, "mileage": 16000.0, "pay_method": "Credit Card", "city": "Nashville", "state": "TN", "status": "Pending"}, {"sale_id": 25, "sale_date": "2025-03-21", "model": "911 Targa 4S", "model_year": 2024, "sales_price": 158750.0, "mileage": 2500.0, "pay_method": "Lease", "city": "Minneapolis", "state": "MN", "status": "Delivered"}, {"sale_id": 26, "sale_date": "2025-03-28", "model": "Panamera", "model_year": 2020, "sales_price": 72000.0, "mileage": 49000.0, "pay_method": "Bank Transfer", "city": "Philadelphia", "state": "PA", "status": "Cancelled"}, {"sale_id": 27, "sale_date": "2025-04-09", "model": "Macan Electric", "model_year": 2025, "sales_price": 86500.0, "mileage": 0.0, "pay_method": "Wire Transfer", "city": "San Antonio", "state": "TX", "status": "Delivered"}, {"sale_id": 28, "sale_date": "INVALID", "model": "911 Dakar", "model_year": 2024, "sales_price": 270000.0, "mileage": 1050.0, "pay_method": "Cash", "city": "Salt Lake City", "state": "UT", "status": "Awaiting Pickup"}, {"sale_id": 29, "sale_date": "2025-05-12", "model": "Taycan GTS", "model_year": 2023, "sales_price": 139000.0, "mileage": 6250.0, "pay_method": "Financing", "city": "Raleigh", "state": "NC", "status": "In Transit"}, {"sale_id": 30, "sale_date": "2025-06-18", "model": "Cayenne", "model_year": 2021, "sales_price": 76800.0, "mileage": 38400.0, "pay_method": "Credit Card", "city": "Detroit", "state": "MI", "status": "Delivered"}, {"sale_id": 31, "sale_date": "INVALID", "model": "718 Cayman GT4 RS", "model_year": 2024, "sales_price": 173600.0, "mileage": 400.0, "pay_method": "Wire Transfer", "city": "Columbus", "state": "OH", "status": "Pending"}, {"sale_id": 32, "sale_date": "2025-07-07", "model": "911 Carrera GTS", "model_year": 2022, "sales_price": 119900.0, "mileage": 13600.0, "pay_method": "Cash", "city": "Indianapolis", "state": "IN", "status": "Delivered"}, {"sale_id": 33, "sale_date": "2025-07-22", "model": "Panamera 4 E-Hybrid", "model_year": 2023, "sales_price": 109250.0, "mileage": 8900.0, "pay_method": "Lease", "city": "Fort Worth", "state": "TX", "status": "In Transit"}, {"sale_id": 34, "sale_date": "2025-08-14", "model": "Macan T", "model_year": 2022, "sales_price": 82000.0, "mileage": 21750.0, "pay_method": "Bank Transfer", "city": "Jacksonville", "state": "FL", "status": "Delivered"}, {"sale_id": 35, "sale_date": "2025-09-01", "model": "Taycan Turbo S", "model_year": 2025, "sales_price": 214000.0, "mileage": 0.0, "pay_method": "Crypto Payment", "city": "San Diego", "state": "CA", "status": "Pending Review"}, {"sale_id": 36, "sale_date": "INVALID", "model": "911 Carrera", "model_year": 2024, "sales_price": 124500.0, "mileage": 4800.0, "pay_method": "Credit Card", "city": "Tampa", "state": "FL", "status": "Delivered"}, {"sale_id": 37, "sale_date": "2025-09-18", "model": "Cayenne S", "model_year": 2023, "sales_price": 98200.0, "mileage": 12200.0, "pay_method": "Bank Transfer", "city": "Sacramento", "state": "CA", "status": "Pending"}, {"sale_id": 38, "sale_date": "2025-10-04", "model": "Macan", "model_year": 2022, "sales_price": 67500.0, "mileage": 24100.0, "pay_method": "Financing", "city": "Cleveland", "state": "OH", "status": "Delivered"}, {"sale_id": 39, "sale_date": "2025-10-12", "model": "Taycan", "model_year": 2025, "sales_price": 116900.0, "mileage": 0.0, "pay_method": "Wire Transfer", "city": "Milwaukee", "state": "WI", "status": "In Transit"}, {"sale_id": 40, "sale_date": "2025-10-29", "model": "Panamera 4S", "model_year": 2024, "sales_price": 112000.0, "mileage": 10.0, "pay_method": "Cash", "city": "Kansas City", "state": "MO", "status": "Delivered"}, {"sale_id": 41, "sale_date": "2025-02-11", "model": "718 Boxster", "model_year": 2021, "sales_price": 74000.0, "mileage": 31000.0, "pay_method": "Debit Card", "city": "Omaha", "state": "NE", "status": "Cancelled"}, {"sale_id": 42, "sale_date": "2025-11-16", "model": "911 Turbo", "model_year": 2024, "sales_price": 198300.0, "mileage": 2400.0, "pay_method": "Wire Transfer", "city": "Albuquerque", "state": "NM", "status": "Awaiting Delivery"}, {"sale_id": 43, "sale_date": "INVALID", "model": "Cayenne Coupe", "model_year": 2023, "sales_price": 103750.0, "mileage": 6773.0, "pay_method": "Bank Transfer", "city": "Tucson", "state": "AZ", "status": "Pending Approval"}, {"sale_id": 44, "sale_date": "INVALID", "model": "Macan GTS", "model_year": 2024, "sales_price": 93600.0, "mileage": 5800.0, "pay_method": "Financing", "city": "Fresno", "state": "CA", "status": "Shipped"}, {"sale_id": 45, "sale_date": "2025-12-07", "model": "Taycan 4S", "model_year": 2025, "sales_price": 129000.0, "mileage": 0.0, "pay_method": "ACH Payment", "city": "Virginia Beach", "state": "VA", "status": "In Transit"}, {"sale_id": 46, "sale_date": "2025-12-22", "model": "Panamera Turbo", "model_year": 2022, "sales_price": 136000.0, "mileage": 18400.0, "pay_method": "Credit Card", "city": "Colorado Springs", "state": "CO", "status": "Delivered"}, {"sale_id": 47, "sale_date": "INVALID", "model": "911 GT3 RS", "model_year": 2024, "sales_price": 286500.0, "mileage": 700.0, "pay_method": "Wire Transfer", "city": "Arlington", "state": "TX", "status": "Pending"}, {"sale_id": 48, "sale_date": "2026-01-08", "model": "Cayenne E-Hybrid", "model_year": 2023, "sales_price": 92800.0, "mileage": 15000.0, "pay_method": "Lease", "city": "Bakersfield", "state": "CA", "status": "Delivered"}, {"sale_id": 49, "sale_date": "2026-01-15", "model": "Macan T", "model_year": 2022, "sales_price": 72400.0, "mileage": 19750.0, "pay_method": "Cash", "city": "Mesa", "state": "AZ", "status": "Awaiting Pickup"}, {"sale_id": 50, "sale_date": "2026-01-28", "model": "Taycan Turbo", "model_year": 2025, "sales_price": 158500.0, "mileage": 3200.0, "pay_method": "Crypto Payment", "city": "Atlanta", "state": "GA", "status": "Delivered"}, {"sale_id": 51, "sale_date": "2026-02-03", "model": "718 Cayman", "model_year": 2021, "sales_price": 69900.0, "mileage": 27600.0, "pay_method": "Bank Transfer", "city": "Long Beach", "state": "CA", "status": "Pending"}, {"sale_id": 52, "sale_date": "INVALID", "model": "911 Targa 4", "model_year": 2024, "sales_price": 141250.0, "mileage": 2100.0, "pay_method": "Financing", "city": "Oakland", "state": "CA", "status": "In Transit"}, {"sale_id": 53, "sale_date": "2026-02-19", "model": "Panamera", "model_year": 2020, "sales_price": 71500.0, "mileage": 52000.0, "pay_method": "Wire Transfer", "city": "Tulsa", "state": "OK", "status": "Delivered"}, {"sale_id": 54, "sale_date": "2026-02-25", "model": "Cayenne Turbo", "model_year": 2023, "sales_price": 146800.0, "mileage": 11300.0, "pay_method": "Credit Card", "city": "Wichita", "state": "KS", "status": "Pending"}, {"sale_id": 55, "sale_date": "2026-03-01", "model": "Macan Electric", "model_year": 2025, "sales_price": 89700.0, "mileage": 0.0, "pay_method": "Lease", "city": "New Orleans", "state": "LA", "status": "Delivered"}, {"sale_id": 56, "sale_date": "2026-03-14", "model": "911 Carrera S", "model_year": 2022, "sales_price": 104600.0, "mileage": 15900.0, "pay_method": "Bank Transfer", "city": "Honolulu", "state": "HI", "status": "Cancelled"}, {"sale_id": 57, "sale_date": "INVALID", "model": "Taycan GTS", "model_year": 2024, "sales_price": 142000.0, "mileage": 6600.0, "pay_method": "Wire Transfer", "city": "Anaheim", "state": "CA", "status": "Delivered"}, {"sale_id": 58, "sale_date": "2026-04-08", "model": "Cayenne", "model_year": 2021, "sales_price": 78400.0, "mileage": 40250.0, "pay_method": "Cash", "city": "Henderson", "state": "NV", "status": "Awaiting Review"}, {"sale_id": 59, "sale_date": "INVALID", "model": "718 Spyder RS", "model_year": 2025, "sales_price": 169000.0, "mileage": 850.0, "pay_method": "Financing", "city": "Lexington", "state": "KY", "status": "In Transit"}, {"sale_id": 60, "sale_date": "2026-04-21", "model": "911 Dakar", "model_year": 2024, "sales_price": 268900.0, "mileage": 1400.0, "pay_method": "Credit Card", "city": "Riverside", "state": "CA", "status": "Delivered"}, {"sale_id": 61, "sale_date": "2026-04-29", "model": "Panamera 4", "model_year": 2023, "sales_price": 101300.0, "mileage": 12700.0, "pay_method": "Wire Transfer", "city": "Corpus Christi", "state": "TX", "status": "Pending"}, {"sale_id": 62, "sale_date": "2026-05-05", "model": "Macan S", "model_year": 2021, "sales_price": 66750.0, "mileage": 29800.0, "pay_method": "Cash", "city": "St. Louis", "state": "MO", "status": "Delivered"}, {"sale_id": 63, "sale_date": "2026-05-14", "model": "Taycan Cross Turismo", "model_year": 2024, "sales_price": 127900.0, "mileage": 7500.0, "pay_method": "Lease", "city": "Pittsburgh", "state": "PA", "status": "In Transit"}, {"sale_id": 64, "sale_date": "2026-05-23", "model": "Cayenne Turbo GT", "model_year": 2025, "sales_price": 200000.0, "mileage": 1950.0, "pay_method": "Bank Transfer", "city": "Cincinnati", "state": "OH", "status": "Delivered"}, {"sale_id": 65, "sale_date": "2026-06-02", "model": "911 Carrera Cabriolet", "model_year": 2023, "sales_price": 132000.0, "mileage": 8800.0, "pay_method": "Crypto Payment", "city": "Anchorage", "state": "AK", "status": "Pending Review"}, {"sale_id": 66, "sale_date": "2026-06-15", "model": "718 Cayman GT4 RS", "model_year": 2024, "sales_price": 176400.0, "mileage": 600.0, "pay_method": "Credit Card", "city": "Plano", "state": "TX", "status": "Delivered"}, {"sale_id": 67, "sale_date": "INVALID", "model": "Panamera 4 E-Hybrid", "model_year": 2022, "sales_price": 108500.0, "mileage": 16200.0, "pay_method": "Bank Transfer", "city": "Newark", "state": "NJ", "status": "Cancelled"}, {"sale_id": 68, "sale_date": "2026-07-07", "model": "Macan", "model_year": 2021, "sales_price": 59000.0, "mileage": 36000.0, "pay_method": "Financing", "city": "Greensboro", "state": "NC", "status": "Awaiting Delivery"}, {"sale_id": 69, "sale_date": "2026-07-20", "model": "Taycan Turbo S", "model_year": 2025, "sales_price": 218000.0, "mileage": 0.0, "pay_method": "Wire Transfer", "city": "Lincoln", "state": "NE", "status": "Pending"}, {"sale_id": 70, "sale_date": "INVALID", "model": "Cayenne S", "model_year": 2024, "sales_price": 99950.0, "mileage": 5300.0, "pay_method": "Debit Card", "city": "Jersey City", "state": "NJ", "status": "Delivered"}, {"sale_id": 71, "sale_date": "2026-04-08", "model": "911 Carrera GTS", "model_year": 2024, "sales_price": 121750.0, "mileage": 5872.0, "pay_method": "Credit Card", "city": "Chandler", "state": "AZ", "status": "Delivered"}, {"sale_id": 72, "sale_date": "2026-08-18", "model": "718 Boxster GTS", "model_year": 2023, "sales_price": 91500.0, "mileage": 13300.0, "pay_method": "Lease", "city": "Reno", "state": "NV", "status": "Shipped"}, {"sale_id": 73, "sale_date": "2026-08-31", "model": "Panamera Turbo S", "model_year": 2022, "sales_price": 134000.0, "mileage": 20100.0, "pay_method": "Wire Transfer", "city": "Buffalo", "state": "NY", "status": "In Transit"}, {"sale_id": 74, "sale_date": "2026-09-09", "model": "Macan GTS", "model_year": 2024, "sales_price": 96800.0, "mileage": 0.0, "pay_method": "ACH Payment", "city": "Durham", "state": "NC", "status": "Delivered"}, {"sale_id": 75, "sale_date": "2026-09-17", "model": "Taycan 4S", "model_year": 2025, "sales_price": 131600.0, "mileage": 2900.0, "pay_method": "Bank Transfer", "city": "Laredo", "state": "TX", "status": "Pending Approval"}, {"sale_id": 76, "sale_date": "2026-09-28", "model": "Cayenne E-Hybrid", "model_year": 2023, "sales_price": 94300.0, "mileage": 13100.0, "pay_method": "Cash", "city": "Madison", "state": "WI", "status": "Delivered"}, {"sale_id": 77, "sale_date": "2026-10-06", "model": "911 Turbo S", "model_year": 2025, "sales_price": 242000.0, "mileage": 1100.0, "pay_method": "Crypto Payment", "city": "Lubbock", "state": "TX", "status": "Awaiting Pickup"}, {"sale_id": 78, "sale_date": "2026-10-16", "model": "718 Cayman S", "model_year": 2022, "sales_price": 82750.0, "mileage": 22500.0, "pay_method": "Credit Card", "city": "Toledo", "state": "OH", "status": "Cancelled"}, {"sale_id": 79, "sale_date": "2026-10-29", "model": "Macan Electric", "model_year": 2026, "sales_price": 91300.0, "mileage": 0.0, "pay_method": "Wire Transfer", "city": "Irvine", "state": "CA", "status": "Delivered"}, {"sale_id": 80, "sale_date": "2026-11-03", "model": "Panamera", "model_year": 2021, "sales_price": 79900.0, "mileage": 44800.0, "pay_method": "Financing", "city": "Garland", "state": "TX", "status": "Pending"}, {"sale_id": 81, "sale_date": "INVALID", "model": "Cayenne Coupe", "model_year": 2024, "sales_price": 111000.0, "mileage": 6700.0, "pay_method": "Bank Transfer", "city": "Irving", "state": "TX", "status": "In Transit"}, {"sale_id": 82, "sale_date": "2026-12-11", "model": "911 Targa 4S", "model_year": 2023, "sales_price": 156500.0, "mileage": 4200.0, "pay_method": "Cash", "city": "Chesapeake", "state": "VA", "status": "Delivered"}, {"sale_id": 83, "sale_date": "2026-12-24", "model": "Taycan", "model_year": 2025, "sales_price": 119900.0, "mileage": 1250.0, "pay_method": "Lease", "city": "Scottsdale", "state": "AZ", "status": "Pending"}, {"sale_id": 84, "sale_date": "INVALID", "model": "Macan T", "model_year": 2022, "sales_price": 73200.0, "mileage": 18600.0, "pay_method": "Bank Transfer", "city": "Norfolk", "state": "VA", "status": "Delivered"}, {"sale_id": 85, "sale_date": "2026-12-28", "model": "911 GT3", "model_year": 2024, "sales_price": 224000.0, "mileage": 3000.0, "pay_method": "Wire Transfer", "city": "Boise", "state": "ID", "status": "Awaiting Delivery"}, {"sale_id": 86, "sale_date": "2027-01-15", "model": "911 Carrera", "model_year": 2024, "sales_price": 126900.0, "mileage": 7200.0, "pay_method": "Credit Card", "city": "Orlando", "state": "FL", "status": "Delivered"}, {"sale_id": 87, "sale_date": "2027-01-29", "model": "Cayenne", "model_year": 2023, "sales_price": 84500.0, "mileage": 21400.0, "pay_method": "Bank Transfer", "city": "San Jose", "state": "CA", "status": "Pending"}, {"sale_id": 88, "sale_date": "2027-02-11", "model": "Macan S", "model_year": 2022, "sales_price": 69800.0, "mileage": 26300.0, "pay_method": "Financing", "city": "Tampa", "state": "FL", "status": "Delivered"}, {"sale_id": 89, "sale_date": "INVALID", "model": "Taycan 4S", "model_year": 2025, "sales_price": 132700.0, "mileage": 0.0, "pay_method": "Wire Transfer", "city": "Denver", "state": "CO", "status": "In Transit"}, {"sale_id": 90, "sale_date": "2027-03-05", "model": "Panamera", "model_year": 2021, "sales_price": 81000.0, "mileage": 42.0, "pay_method": "Cash", "city": "Austin", "state": "TX", "status": "Delivered"}, {"sale_id": 91, "sale_date": "2027-03-18", "model": "718 Cayman", "model_year": 2023, "sales_price": 78900.0, "mileage": 17500.0, "pay_method": "Debit Card", "city": "Seattle", "state": "WA", "status": "Cancelled"}, {"sale_id": 92, "sale_date": "2027-04-02", "model": "911 Turbo S", "model_year": 2026, "sales_price": 249300.0, "mileage": 900.0, "pay_method": "Wire Transfer", "city": "Boston", "state": "MA", "status": "Awaiting Delivery"}, {"sale_id": 93, "sale_date": "INVALID", "model": "Cayenne Coupe", "model_year": 2024, "sales_price": 108750.0, "mileage": 5530.0, "pay_method": "Bank Transfer", "city": "Phoenix", "state": "AZ", "status": "Pending Approval"}, {"sale_id": 94, "sale_date": "INVALID", "model": "Macan Electric", "model_year": 2026, "sales_price": 92600.0, "mileage": 0.0, "pay_method": "Financing", "city": "Chicago", "state": "IL", "status": "Shipped"}, {"sale_id": 95, "sale_date": "2027-05-12", "model": "Taycan Turbo", "model_year": 2025, "sales_price": 164000.0, "mileage": 0.0, "pay_method": "ACH Payment", "city": "Dallas", "state": "TX", "status": "In Transit"}, {"sale_id": 96, "sale_date": "2027-05-27", "model": "Panamera 4S", "model_year": 2024, "sales_price": 119000.0, "mileage": 13400.0, "pay_method": "Credit Card", "city": "San Francisco", "state": "CA", "status": "Delivered"}, {"sale_id": 97, "sale_date": "INVALID", "model": "911 GT3", "model_year": 2026, "sales_price": 232500.0, "mileage": 1700.0, "pay_method": "Wire Transfer", "city": "Las Vegas", "state": "NV", "status": "Pending"}, {"sale_id": 98, "sale_date": "2027-06-18", "model": "Cayenne E-Hybrid", "model_year": 2023, "sales_price": 96800.0, "mileage": 14000.0, "pay_method": "Lease", "city": "Charlotte", "state": "NC", "status": "Delivered"}, {"sale_id": 99, "sale_date": "2027-07-03", "model": "Macan T", "model_year": 2022, "sales_price": 74400.0, "mileage": 20750.0, "pay_method": "Cash", "city": "Mesa", "state": "AZ", "status": "Awaiting Pickup"}, {"sale_id": 100, "sale_date": "2027-07-22", "model": "Taycan GTS", "model_year": 2025, "sales_price": 148500.0, "mileage": 5200.0, "pay_method": "Crypto Payment", "city": "Atlanta", "state": "GA", "status": "Delivered"}, {"sale_id": 101, "sale_date": "2027-08-08", "model": "718 Boxster", "model_year": 2021, "sales_price": 71900.0, "mileage": 29600.0, "pay_method": "Bank Transfer", "city": "Long Beach", "state": "CA", "status": "Pending"}, {"sale_id": 102, "sale_date": "INVALID", "model": "911 Targa 4", "model_year": 2024, "sales_price": 143250.0, "mileage": 3100.0, "pay_method": "Financing", "city": "Oakland", "state": "CA", "status": "In Transit"}, {"sale_id": 103, "sale_date": "2027-09-19", "model": "Panamera Turbo", "model_year": 2020, "sales_price": 137500.0, "mileage": 48000.0, "pay_method": "Wire Transfer", "city": "Tulsa", "state": "OK", "status": "Delivered"}, {"sale_id": 104, "sale_date": "2027-09-25", "model": "Cayenne Turbo GT", "model_year": 2025, "sales_price": 204800.0, "mileage": 3300.0, "pay_method": "Credit Card", "city": "Wichita", "state": "KS", "status": "Pending"}, {"sale_id": 105, "sale_date": "2027-10-01", "model": "911 Dakar", "model_year": 2024, "sales_price": 271700.0, "mileage": 1050.0, "pay_method": "Lease", "city": "New Orleans", "state": "LA", "status": "Delivered"}];
+const DATA = [{"sale_id":6,"date":null,"raw_date":"2024-02-30","model":"718 Cayman","model_year":2022,"price":79500.0,"mileage":9800.0,"pay_method":"Credit Card","city":"Boston","state":"MA","status":"Delivered","coords":[-71.0589,42.3601]},{"sale_id":7,"date":"2024-03-14","raw_date":"2024-03-14","model":"911 Turbo S","model_year":2024,"price":235000.0,"mileage":1200.0,"pay_method":"Wire Transfer","city":"Seattle","state":"WA","status":"Delivered","coords":[-122.3321,47.6062]},{"sale_id":8,"date":"2024-04-18","raw_date":"2024-04-18","model":"Cayenne Coupe","model_year":2023,"price":112750.0,"mileage":6400.0,"pay_method":"Financing","city":"Austin","state":"TX","status":"In Transit","coords":[-97.7431,30.2672]},{"sale_id":9,"date":null,"raw_date":"2024-04-31","model":"Macan S","model_year":2021,"price":68900.0,"mileage":28.0,"pay_method":"Cash","city":"Denver","state":"CO","status":"Pending","coords":[-104.9903,39.7392]},{"sale_id":10,"date":"2024-05-22","raw_date":"2024-05-22","model":"Taycan 4S","model_year":2024,"price":121000.0,"mileage":0.0,"pay_method":"Bank Transfer","city":"Los Angeles","state":"CA","status":"Delivered","coords":[-118.2437,34.0522]},{"sale_id":11,"date":"2024-08-06","raw_date":"2024-08-06","model":"Panamera 4","model_year":2023,"price":104500.0,"mileage":14500.0,"pay_method":"Credit Card","city":"Miami","state":"FL","status":"Cancelled","coords":[-80.1918,25.7617]},{"sale_id":12,"date":"2024-07-11","raw_date":"2024-07-11","model":"911 Carrera S","model_year":2020,"price":96300.0,"mileage":41000.0,"pay_method":"Lease","city":"New York","state":"NY","status":"Delivered","coords":[-74.006,40.7128]},{"sale_id":13,"date":null,"raw_date":"INVALID","model":"Cayenne E-Hybrid","model_year":2022,"price":89750.0,"mileage":11744.0,"pay_method":"Bank Transfer","city":"San Diego","state":"CA","status":"Pending Approval","coords":[-117.1611,32.7157]},{"sale_id":14,"date":"2024-08-19","raw_date":"2024-08-19","model":"718 Boxster","model_year":2021,"price":73500.0,"mileage":22300.0,"pay_method":"Debit Card","city":"Chicago","state":"IL","status":"Shipped","coords":[-87.6298,41.8781]},{"sale_id":15,"date":"2024-09-02","raw_date":"2024-09-02","model":"Macan GTS","model_year":2024,"price":95000.0,"mileage":3500.0,"pay_method":"Financing","city":"Phoenix","state":"AZ","status":"In Transit","coords":[-112.074,33.4484]},{"sale_id":16,"date":"2024-09-17","raw_date":"2024-09-17","model":"Taycan Turbo","model_year":2023,"price":153200.5,"mileage":11.0,"pay_method":"ACH Payment","city":"Dallas","state":"TX","status":"Delivered","coords":[-96.797,32.7767]},{"sale_id":17,"date":null,"raw_date":"INVALID","model":"911 GT3","model_year":2024,"price":241000.0,"mileage":750.0,"pay_method":"Wire Transfer","city":"Las Vegas","state":"NV","status":"Pending","coords":[-115.1398,36.1699]},{"sale_id":18,"date":"2024-05-11","raw_date":"2024-05-11","model":"Panamera Turbo S","model_year":2022,"price":132000.0,"mileage":19250.0,"pay_method":"Cash","city":"San Jose","state":"CA","status":"Delivered","coords":[-121.8863,37.3382]},{"sale_id":19,"date":"2024-12-12","raw_date":"2024-12-12","model":"Cayenne Turbo GT","model_year":2024,"price":188000.0,"mileage":2100.0,"pay_method":"Crypto Payment","city":"Houston","state":"TX","status":"Awaiting Delivery","coords":[-95.3698,29.7604]},{"sale_id":20,"date":"2024-12-25","raw_date":"2024-12-25","model":"911 Carrera Cabriolet","model_year":2023,"price":127800.0,"mileage":12000.0,"pay_method":"Credit Card","city":"Atlanta","state":"GA","status":"Delivered","coords":[-84.388,33.749]},{"sale_id":21,"date":"2025-01-06","raw_date":"2025-01-06","model":"Macan","model_year":2021,"price":58900.0,"mileage":33700.0,"pay_method":"Bank Transfer","city":"Orlando","state":"FL","status":"Pending","coords":[-81.3792,28.5383]},{"sale_id":22,"date":null,"raw_date":"INVALID","model":"718 Spyder RS","model_year":2024,"price":164000.0,"mileage":900.0,"pay_method":"Financing","city":"Portland","state":"OR","status":"In Transit","coords":[-122.6784,45.5152]},{"sale_id":23,"date":"2025-02-14","raw_date":"2025-02-14","model":"Taycan Cross Turismo","model_year":2023,"price":118500.0,"mileage":7800.0,"pay_method":"Wire Transfer","city":"Charlotte","state":"NC","status":"Delivered","coords":[-80.8431,35.2271]},{"sale_id":24,"date":null,"raw_date":"INVALID","model":"Cayenne S","model_year":2022,"price":91300.0,"mileage":16000.0,"pay_method":"Credit Card","city":"Nashville","state":"TN","status":"Pending","coords":[-86.7816,36.1627]},{"sale_id":25,"date":"2025-03-21","raw_date":"2025-03-21","model":"911 Targa 4S","model_year":2024,"price":158750.0,"mileage":2500.0,"pay_method":"Lease","city":"Minneapolis","state":"MN","status":"Delivered","coords":[-93.265,44.9778]},{"sale_id":26,"date":"2025-03-28","raw_date":"2025-03-28","model":"Panamera","model_year":2020,"price":72000.0,"mileage":49000.0,"pay_method":"Bank Transfer","city":"Philadelphia","state":"PA","status":"Cancelled","coords":[-75.1652,39.9526]},{"sale_id":27,"date":"2025-04-09","raw_date":"2025-04-09","model":"Macan Electric","model_year":2025,"price":86500.0,"mileage":0.0,"pay_method":"Wire Transfer","city":"San Antonio","state":"TX","status":"Delivered","coords":[-98.4936,29.4241]},{"sale_id":28,"date":null,"raw_date":"INVALID","model":"911 Dakar","model_year":2024,"price":270000.0,"mileage":1050.0,"pay_method":"Cash","city":"Salt Lake City","state":"UT","status":"Awaiting Pickup","coords":[-111.891,40.7608]},{"sale_id":29,"date":"2025-05-12","raw_date":"2025-05-12","model":"Taycan GTS","model_year":2023,"price":139000.0,"mileage":6250.0,"pay_method":"Financing","city":"Raleigh","state":"NC","status":"In Transit","coords":[-78.6382,35.7796]},{"sale_id":30,"date":"2025-06-18","raw_date":"2025-06-18","model":"Cayenne","model_year":2021,"price":76800.0,"mileage":38400.0,"pay_method":"Credit Card","city":"Detroit","state":"MI","status":"Delivered","coords":[-83.0458,42.3314]},{"sale_id":31,"date":null,"raw_date":"INVALID","model":"718 Cayman GT4 RS","model_year":2024,"price":173600.0,"mileage":400.0,"pay_method":"Wire Transfer","city":"Columbus","state":"OH","status":"Pending","coords":[-82.9988,39.9612]},{"sale_id":32,"date":"2025-07-07","raw_date":"2025-07-07","model":"911 Carrera GTS","model_year":2022,"price":119900.0,"mileage":13600.0,"pay_method":"Cash","city":"Indianapolis","state":"IN","status":"Delivered","coords":[-86.1581,39.7684]},{"sale_id":33,"date":"2025-07-22","raw_date":"2025-07-22","model":"Panamera 4 E-Hybrid","model_year":2023,"price":109250.0,"mileage":8900.0,"pay_method":"Lease","city":"Fort Worth","state":"TX","status":"In Transit","coords":[-97.3308,32.7555]},{"sale_id":34,"date":"2025-08-14","raw_date":"2025-08-14","model":"Macan T","model_year":2022,"price":82000.0,"mileage":21750.0,"pay_method":"Bank Transfer","city":"Jacksonville","state":"FL","status":"Delivered","coords":[-81.6557,30.3322]},{"sale_id":35,"date":"2025-09-01","raw_date":"2025-09-01","model":"Taycan Turbo S","model_year":2025,"price":214000.0,"mileage":0.0,"pay_method":"Crypto Payment","city":"San Diego","state":"CA","status":"Pending Review","coords":[-117.1611,32.7157]},{"sale_id":36,"date":null,"raw_date":"INVALID","model":"911 Carrera","model_year":2024,"price":124500.0,"mileage":4800.0,"pay_method":"Credit Card","city":"Tampa","state":"FL","status":"Delivered","coords":[-82.4572,27.9506]},{"sale_id":37,"date":"2025-09-18","raw_date":"2025-09-18","model":"Cayenne S","model_year":2023,"price":98200.0,"mileage":12200.0,"pay_method":"Bank Transfer","city":"Sacramento","state":"CA","status":"Pending","coords":[-121.4944,38.5816]},{"sale_id":38,"date":"2025-10-04","raw_date":"2025-10-04","model":"Macan","model_year":2022,"price":67500.0,"mileage":24100.0,"pay_method":"Financing","city":"Cleveland","state":"OH","status":"Delivered","coords":[-81.6944,41.4993]},{"sale_id":39,"date":"2025-10-12","raw_date":"2025-10-12","model":"Taycan","model_year":2025,"price":116900.0,"mileage":0.0,"pay_method":"Wire Transfer","city":"Milwaukee","state":"WI","status":"In Transit","coords":[-87.9065,43.0389]},{"sale_id":40,"date":"2025-10-29","raw_date":"2025-10-29","model":"Panamera 4S","model_year":2024,"price":112000.0,"mileage":10.0,"pay_method":"Cash","city":"Kansas City","state":"MO","status":"Delivered","coords":[-94.5786,39.0997]},{"sale_id":41,"date":"2025-02-11","raw_date":"2025-02-11","model":"718 Boxster","model_year":2021,"price":74000.0,"mileage":31000.0,"pay_method":"Debit Card","city":"Omaha","state":"NE","status":"Cancelled","coords":[-95.9345,41.2565]},{"sale_id":42,"date":"2025-11-16","raw_date":"2025-11-16","model":"911 Turbo","model_year":2024,"price":198300.0,"mileage":2400.0,"pay_method":"Wire Transfer","city":"Albuquerque","state":"NM","status":"Awaiting Delivery","coords":[-106.6504,35.0844]},{"sale_id":43,"date":null,"raw_date":"INVALID","model":"Cayenne Coupe","model_year":2023,"price":103750.0,"mileage":6773.0,"pay_method":"Bank Transfer","city":"Tucson","state":"AZ","status":"Pending Approval","coords":[-110.9747,32.2226]},{"sale_id":44,"date":null,"raw_date":"INVALID","model":"Macan GTS","model_year":2024,"price":93600.0,"mileage":5800.0,"pay_method":"Financing","city":"Fresno","state":"CA","status":"Shipped","coords":[-119.7871,36.7378]},{"sale_id":45,"date":"2025-12-07","raw_date":"2025-12-07","model":"Taycan 4S","model_year":2025,"price":129000.0,"mileage":0.0,"pay_method":"ACH Payment","city":"Virginia Beach","state":"VA","status":"In Transit","coords":[-75.978,36.8529]},{"sale_id":46,"date":"2025-12-22","raw_date":"2025-12-22","model":"Panamera Turbo","model_year":2022,"price":136000.0,"mileage":18400.0,"pay_method":"Credit Card","city":"Colorado Springs","state":"CO","status":"Delivered","coords":[-104.8214,38.8339]},{"sale_id":47,"date":null,"raw_date":"INVALID","model":"911 GT3 RS","model_year":2024,"price":286500.0,"mileage":700.0,"pay_method":"Wire Transfer","city":"Arlington","state":"TX","status":"Pending","coords":[-97.1081,32.7357]},{"sale_id":48,"date":"2026-01-08","raw_date":"2026-01-08","model":"Cayenne E-Hybrid","model_year":2023,"price":92800.0,"mileage":15000.0,"pay_method":"Lease","city":"Bakersfield","state":"CA","status":"Delivered","coords":[-119.0187,35.3733]},{"sale_id":49,"date":"2026-01-15","raw_date":"2026-01-15","model":"Macan T","model_year":2022,"price":72400.0,"mileage":19750.0,"pay_method":"Cash","city":"Mesa","state":"AZ","status":"Awaiting Pickup","coords":[-111.8315,33.4152]},{"sale_id":50,"date":"2026-01-28","raw_date":"2026-01-28","model":"Taycan Turbo","model_year":2025,"price":158500.0,"mileage":3200.0,"pay_method":"Crypto Payment","city":"Atlanta","state":"GA","status":"Delivered","coords":[-84.388,33.749]},{"sale_id":51,"date":"2026-02-03","raw_date":"2026-02-03","model":"718 Cayman","model_year":2021,"price":69900.0,"mileage":27600.0,"pay_method":"Bank Transfer","city":"Long Beach","state":"CA","status":"Pending","coords":[-118.1937,33.7701]},{"sale_id":52,"date":null,"raw_date":"INVALID","model":"911 Targa 4","model_year":2024,"price":141250.0,"mileage":2100.0,"pay_method":"Financing","city":"Oakland","state":"CA","status":"In Transit","coords":[-122.2711,37.8044]},{"sale_id":53,"date":"2026-02-19","raw_date":"2026-02-19","model":"Panamera","model_year":2020,"price":71500.0,"mileage":52000.0,"pay_method":"Wire Transfer","city":"Tulsa","state":"OK","status":"Delivered","coords":[-95.9928,36.154]},{"sale_id":54,"date":"2026-02-25","raw_date":"2026-02-25","model":"Cayenne Turbo","model_year":2023,"price":146800.0,"mileage":11300.0,"pay_method":"Credit Card","city":"Wichita","state":"KS","status":"Pending","coords":[-97.3301,37.6872]},{"sale_id":55,"date":"2026-03-01","raw_date":"2026-03-01","model":"Macan Electric","model_year":2025,"price":89700.0,"mileage":0.0,"pay_method":"Lease","city":"New Orleans","state":"LA","status":"Delivered","coords":[-90.0715,29.9511]},{"sale_id":56,"date":"2026-03-14","raw_date":"2026-03-14","model":"911 Carrera S","model_year":2022,"price":104600.0,"mileage":15900.0,"pay_method":"Bank Transfer","city":"Honolulu","state":"HI","status":"Cancelled","coords":[-157.8581,21.3099]},{"sale_id":57,"date":null,"raw_date":"INVALID","model":"Taycan GTS","model_year":2024,"price":142000.0,"mileage":6600.0,"pay_method":"Wire Transfer","city":"Anaheim","state":"CA","status":"Delivered","coords":[-117.9143,33.8366]},{"sale_id":58,"date":"2026-04-08","raw_date":"2026-04-08","model":"Cayenne","model_year":2021,"price":78400.0,"mileage":40250.0,"pay_method":"Cash","city":"Henderson","state":"NV","status":"Awaiting Review","coords":[-114.9817,36.0395]},{"sale_id":59,"date":null,"raw_date":"INVALID","model":"718 Spyder RS","model_year":2025,"price":169000.0,"mileage":850.0,"pay_method":"Financing","city":"Lexington","state":"KY","status":"In Transit","coords":[-84.5037,38.0406]},{"sale_id":60,"date":"2026-04-21","raw_date":"2026-04-21","model":"911 Dakar","model_year":2024,"price":268900.0,"mileage":1400.0,"pay_method":"Credit Card","city":"Riverside","state":"CA","status":"Delivered","coords":[-117.3755,33.9806]},{"sale_id":61,"date":"2026-04-29","raw_date":"2026-04-29","model":"Panamera 4","model_year":2023,"price":101300.0,"mileage":12700.0,"pay_method":"Wire Transfer","city":"Corpus Christi","state":"TX","status":"Pending","coords":[-97.3964,27.8006]},{"sale_id":62,"date":"2026-05-05","raw_date":"2026-05-05","model":"Macan S","model_year":2021,"price":66750.0,"mileage":29800.0,"pay_method":"Cash","city":"St. Louis","state":"MO","status":"Delivered","coords":[-90.1994,38.627]},{"sale_id":63,"date":"2026-05-14","raw_date":"2026-05-14","model":"Taycan Cross Turismo","model_year":2024,"price":127900.0,"mileage":7500.0,"pay_method":"Lease","city":"Pittsburgh","state":"PA","status":"In Transit","coords":[-79.9959,40.4406]},{"sale_id":64,"date":"2026-05-23","raw_date":"2026-05-23","model":"Cayenne Turbo GT","model_year":2025,"price":200000.0,"mileage":1950.0,"pay_method":"Bank Transfer","city":"Cincinnati","state":"OH","status":"Delivered","coords":[-84.512,39.1031]},{"sale_id":65,"date":"2026-06-02","raw_date":"2026-06-02","model":"911 Carrera Cabriolet","model_year":2023,"price":132000.0,"mileage":8800.0,"pay_method":"Crypto Payment","city":"Anchorage","state":"AK","status":"Pending Review","coords":[-149.9003,61.2181]},{"sale_id":66,"date":"2026-06-15","raw_date":"2026-06-15","model":"718 Cayman GT4 RS","model_year":2024,"price":176400.0,"mileage":600.0,"pay_method":"Credit Card","city":"Plano","state":"TX","status":"Delivered","coords":[-96.6989,33.0198]},{"sale_id":67,"date":null,"raw_date":"INVALID","model":"Panamera 4 E-Hybrid","model_year":2022,"price":108500.0,"mileage":16200.0,"pay_method":"Bank Transfer","city":"Newark","state":"NJ","status":"Cancelled","coords":[-74.1724,40.7357]},{"sale_id":68,"date":"2026-07-07","raw_date":"2026-07-07","model":"Macan","model_year":2021,"price":59000.0,"mileage":36000.0,"pay_method":"Financing","city":"Greensboro","state":"NC","status":"Awaiting Delivery","coords":[-79.792,36.0726]},{"sale_id":69,"date":"2026-07-20","raw_date":"2026-07-20","model":"Taycan Turbo S","model_year":2025,"price":218000.0,"mileage":0.0,"pay_method":"Wire Transfer","city":"Lincoln","state":"NE","status":"Pending","coords":[-96.7026,40.8136]},{"sale_id":70,"date":null,"raw_date":"INVALID","model":"Cayenne S","model_year":2024,"price":99950.0,"mileage":5300.0,"pay_method":"Debit Card","city":"Jersey City","state":"NJ","status":"Delivered","coords":[-74.043,40.7178]},{"sale_id":71,"date":"2026-04-08","raw_date":"2026-04-08","model":"911 Carrera GTS","model_year":2024,"price":121750.0,"mileage":5872.0,"pay_method":"Credit Card","city":"Chandler","state":"AZ","status":"Delivered","coords":[-111.8413,33.3062]},{"sale_id":72,"date":"2026-08-18","raw_date":"2026-08-18","model":"718 Boxster GTS","model_year":2023,"price":91500.0,"mileage":13300.0,"pay_method":"Lease","city":"Reno","state":"NV","status":"Shipped","coords":[-119.8138,39.5296]},{"sale_id":73,"date":"2026-08-31","raw_date":"2026-08-31","model":"Panamera Turbo S","model_year":2022,"price":134000.0,"mileage":20100.0,"pay_method":"Wire Transfer","city":"Buffalo","state":"NY","status":"In Transit","coords":[-78.8784,42.8864]},{"sale_id":74,"date":"2026-09-09","raw_date":"2026-09-09","model":"Macan GTS","model_year":2024,"price":96800.0,"mileage":0.0,"pay_method":"ACH Payment","city":"Durham","state":"NC","status":"Delivered","coords":[-78.8986,35.994]},{"sale_id":75,"date":"2026-09-17","raw_date":"2026-09-17","model":"Taycan 4S","model_year":2025,"price":131600.0,"mileage":2900.0,"pay_method":"Bank Transfer","city":"Laredo","state":"TX","status":"Pending Approval","coords":[-99.4803,27.5306]},{"sale_id":76,"date":"2026-09-28","raw_date":"2026-09-28","model":"Cayenne E-Hybrid","model_year":2023,"price":94300.0,"mileage":13100.0,"pay_method":"Cash","city":"Madison","state":"WI","status":"Delivered","coords":[-89.4012,43.0731]},{"sale_id":77,"date":"2026-10-06","raw_date":"2026-10-06","model":"911 Turbo S","model_year":2025,"price":242000.0,"mileage":1100.0,"pay_method":"Crypto Payment","city":"Lubbock","state":"TX","status":"Awaiting Pickup","coords":[-101.8552,33.5779]},{"sale_id":78,"date":"2026-10-16","raw_date":"2026-10-16","model":"718 Cayman S","model_year":2022,"price":82750.0,"mileage":22500.0,"pay_method":"Credit Card","city":"Toledo","state":"OH","status":"Cancelled","coords":[-83.5379,41.6528]},{"sale_id":79,"date":"2026-10-29","raw_date":"2026-10-29","model":"Macan Electric","model_year":2026,"price":91300.0,"mileage":0.0,"pay_method":"Wire Transfer","city":"Irvine","state":"CA","status":"Delivered","coords":[-117.8265,33.6846]},{"sale_id":80,"date":"2026-11-03","raw_date":"2026-11-03","model":"Panamera","model_year":2021,"price":79900.0,"mileage":44800.0,"pay_method":"Financing","city":"Garland","state":"TX","status":"Pending","coords":[-96.6389,32.9126]},{"sale_id":81,"date":null,"raw_date":"INVALID","model":"Cayenne Coupe","model_year":2024,"price":111000.0,"mileage":6700.0,"pay_method":"Bank Transfer","city":"Irving","state":"TX","status":"In Transit","coords":[-96.9489,32.814]},{"sale_id":82,"date":"2026-12-11","raw_date":"2026-12-11","model":"911 Targa 4S","model_year":2023,"price":156500.0,"mileage":4200.0,"pay_method":"Cash","city":"Chesapeake","state":"VA","status":"Delivered","coords":[-76.2875,36.7682]},{"sale_id":83,"date":"2026-12-24","raw_date":"2026-12-24","model":"Taycan","model_year":2025,"price":119900.0,"mileage":1250.0,"pay_method":"Lease","city":"Scottsdale","state":"AZ","status":"Pending","coords":[-111.9261,33.4942]},{"sale_id":84,"date":null,"raw_date":"INVALID","model":"Macan T","model_year":2022,"price":73200.0,"mileage":18600.0,"pay_method":"Bank Transfer","city":"Norfolk","state":"VA","status":"Delivered","coords":[-76.2859,36.8508]},{"sale_id":85,"date":"2026-12-28","raw_date":"2026-12-28","model":"911 GT3","model_year":2024,"price":224000.0,"mileage":3000.0,"pay_method":"Wire Transfer","city":"Boise","state":"ID","status":"Awaiting Delivery","coords":[-116.2023,43.615]},{"sale_id":86,"date":"2027-01-15","raw_date":"2027-01-15","model":"911 Carrera","model_year":2024,"price":126900.0,"mileage":7200.0,"pay_method":"Credit Card","city":"Orlando","state":"FL","status":"Delivered","coords":[-81.3792,28.5383]},{"sale_id":87,"date":"2027-01-29","raw_date":"2027-01-29","model":"Cayenne","model_year":2023,"price":84500.0,"mileage":21400.0,"pay_method":"Bank Transfer","city":"San Jose","state":"CA","status":"Pending","coords":[-121.8863,37.3382]},{"sale_id":88,"date":"2027-02-11","raw_date":"2027-02-11","model":"Macan S","model_year":2022,"price":69800.0,"mileage":26300.0,"pay_method":"Financing","city":"Tampa","state":"FL","status":"Delivered","coords":[-82.4572,27.9506]},{"sale_id":89,"date":null,"raw_date":"INVALID","model":"Taycan 4S","model_year":2025,"price":132700.0,"mileage":0.0,"pay_method":"Wire Transfer","city":"Denver","state":"CO","status":"In Transit","coords":[-104.9903,39.7392]},{"sale_id":90,"date":"2027-03-05","raw_date":"2027-03-05","model":"Panamera","model_year":2021,"price":81000.0,"mileage":42.0,"pay_method":"Cash","city":"Austin","state":"TX","status":"Delivered","coords":[-97.7431,30.2672]},{"sale_id":91,"date":"2027-03-18","raw_date":"2027-03-18","model":"718 Cayman","model_year":2023,"price":78900.0,"mileage":17500.0,"pay_method":"Debit Card","city":"Seattle","state":"WA","status":"Cancelled","coords":[-122.3321,47.6062]},{"sale_id":92,"date":"2027-04-02","raw_date":"2027-04-02","model":"911 Turbo S","model_year":2026,"price":249300.0,"mileage":900.0,"pay_method":"Wire Transfer","city":"Boston","state":"MA","status":"Awaiting Delivery","coords":[-71.0589,42.3601]},{"sale_id":93,"date":null,"raw_date":"INVALID","model":"Cayenne Coupe","model_year":2024,"price":108750.0,"mileage":5530.0,"pay_method":"Bank Transfer","city":"Phoenix","state":"AZ","status":"Pending Approval","coords":[-112.074,33.4484]},{"sale_id":94,"date":null,"raw_date":"INVALID","model":"Macan Electric","model_year":2026,"price":92600.0,"mileage":0.0,"pay_method":"Financing","city":"Chicago","state":"IL","status":"Shipped","coords":[-87.6298,41.8781]},{"sale_id":95,"date":"2027-05-12","raw_date":"2027-05-12","model":"Taycan Turbo","model_year":2025,"price":164000.0,"mileage":0.0,"pay_method":"ACH Payment","city":"Dallas","state":"TX","status":"In Transit","coords":[-96.797,32.7767]},{"sale_id":96,"date":"2027-05-27","raw_date":"2027-05-27","model":"Panamera 4S","model_year":2024,"price":119000.0,"mileage":13400.0,"pay_method":"Credit Card","city":"San Francisco","state":"CA","status":"Delivered","coords":[-122.4194,37.7749]},{"sale_id":97,"date":null,"raw_date":"INVALID","model":"911 GT3","model_year":2026,"price":232500.0,"mileage":1700.0,"pay_method":"Wire Transfer","city":"Las Vegas","state":"NV","status":"Pending","coords":[-115.1398,36.1699]},{"sale_id":98,"date":"2027-06-18","raw_date":"2027-06-18","model":"Cayenne E-Hybrid","model_year":2023,"price":96800.0,"mileage":14000.0,"pay_method":"Lease","city":"Charlotte","state":"NC","status":"Delivered","coords":[-80.8431,35.2271]},{"sale_id":99,"date":"2027-07-03","raw_date":"2027-07-03","model":"Macan T","model_year":2022,"price":74400.0,"mileage":20750.0,"pay_method":"Cash","city":"Mesa","state":"AZ","status":"Awaiting Pickup","coords":[-111.8315,33.4152]},{"sale_id":100,"date":"2027-07-22","raw_date":"2027-07-22","model":"Taycan GTS","model_year":2025,"price":148500.0,"mileage":5200.0,"pay_method":"Crypto Payment","city":"Atlanta","state":"GA","status":"Delivered","coords":[-84.388,33.749]},{"sale_id":101,"date":"2027-08-08","raw_date":"2027-08-08","model":"718 Boxster","model_year":2021,"price":71900.0,"mileage":29600.0,"pay_method":"Bank Transfer","city":"Long Beach","state":"CA","status":"Pending","coords":[-118.1937,33.7701]},{"sale_id":102,"date":null,"raw_date":"INVALID","model":"911 Targa 4","model_year":2024,"price":143250.0,"mileage":3100.0,"pay_method":"Financing","city":"Oakland","state":"CA","status":"In Transit","coords":[-122.2711,37.8044]},{"sale_id":103,"date":"2027-09-19","raw_date":"2027-09-19","model":"Panamera Turbo","model_year":2020,"price":137500.0,"mileage":48000.0,"pay_method":"Wire Transfer","city":"Tulsa","state":"OK","status":"Delivered","coords":[-95.9928,36.154]},{"sale_id":104,"date":"2027-09-25","raw_date":"2027-09-25","model":"Cayenne Turbo GT","model_year":2025,"price":204800.0,"mileage":3300.0,"pay_method":"Credit Card","city":"Wichita","state":"KS","status":"Pending","coords":[-97.3301,37.6872]},{"sale_id":105,"date":"2027-10-01","raw_date":"2027-10-01","model":"911 Dakar","model_year":2024,"price":271700.0,"mileage":1050.0,"pay_method":"Lease","city":"New Orleans","state":"LA","status":"Delivered","coords":[-90.0715,29.9511]}];
+const USA_GEOJSON = {"type":"FeatureCollection","features":[{"type":"Feature","id":"USA","properties":{"name":"United States of America"},"geometry":{"type":"MultiPolygon","coordinates":[[[[-155.54211,19.08348],[-155.68817,18.91619],[-155.93665,19.05939],[-155.90806,19.33888],[-156.07347,19.70294],[-156.02368,19.81422],[-155.85008,19.97729],[-155.91907,20.17395],[-155.86108,20.26721],[-155.78505,20.2487],[-155.40214,20.07975],[-155.22452,19.99302],[-155.06226,19.8591],[-154.80741,19.50871],[-154.83147,19.45328],[-155.22217,19.23972],[-155.54211,19.08348]]],[[[-156.07926,20.64397],[-156.41445,20.57241],[-156.58673,20.783],[-156.70167,20.8643],[-156.71055,20.92676],[-156.61258,21.01249],[-156.25711,20.91745],[-155.99566,20.76404],[-156.07926,20.64397]]],[[[-156.75824,21.17684],[-156.78933,21.06873],[-157.32521,21.09777],[-157.25027,21.21958],[-156.75824,21.17684]]],[[[-157.65283,21.32217],[-157.70703,21.26442],[-157.7786,21.27729],[-158.12667,21.31244],[-158.2538,21.53919],[-158.29265,21.57912],[-158.0252,21.71696],[-157.94161,21.65272],[-157.65283,21.32217]]],[[[-159.34512,21.982],[-159.46372,21.88299],[-159.80051,22.06533],[-159.74877,22.1382],[-159.5962,22.23618],[-159.36569,22.21494],[-159.34512,21.982]]],[[[-94.81758,49.38905],[-94.64,48.84],[-94.32914,48.67074],[-93.63087,48.60926],[-92.61,48.45],[-91.64,48.14],[-90.83,48.27],[-89.6,48.01],[-89.272917,48.019808],[-88.378114,48.302918],[-87.439793,47.94],[-86.461991,47.553338],[-85.652363,47.220219],[-84.87608,46.900083],[-84.779238,46.637102],[-84.543749,46.538684],[-84.6049,46.4396],[-84.3367,46.40877],[-84.14212,46.512226],[-84.091851,46.275419],[-83.890765,46.116927],[-83.616131,46.116927],[-83.469551,45.994686],[-83.592851,45.816894],[-82.550925,45.347517],[-82.337763,44.44],[-82.137642,43.571088],[-82.43,42.98],[-82.9,42.43],[-83.12,42.08],[-83.142,41.975681],[-83.02981,41.832796],[-82.690089,41.675105],[-82.439278,41.675105],[-81.277747,42.209026],[-80.247448,42.3662],[-78.939362,42.863611],[-78.92,42.965],[-79.01,43.27],[-79.171674,43.466339],[-78.72028,43.625089],[-77.737885,43.629056],[-76.820034,43.628784],[-76.5,44.018459],[-76.375,44.09631],[-75.31821,44.81645],[-74.867,45.00048],[-73.34783,45.00738],[-71.50506,45.0082],[-71.405,45.255],[-71.08482,45.30524],[-70.66,45.46],[-70.305,45.915],[-69.99997,46.69307],[-69.237216,47.447781],[-68.905,47.185],[-68.23444,47.35486],[-67.79046,47.06636],[-67.79134,45.70281],[-67.13741,45.13753],[-66.96466,44.8097],[-68.03252,44.3252],[-69.06,43.98],[-70.11617,43.68405],[-70.645476,43.090238],[-70.81489,42.8653],[-70.825,42.335],[-70.495,41.805],[-70.08,41.78],[-70.185,42.145],[-69.88497,41.92283],[-69.96503,41.63717],[-70.64,41.475],[-71.12039,41.49445],[-71.86,41.32],[-72.295,41.27],[-72.87643,41.22065],[-73.71,40.931102],[-72.24126,41.11948],[-71.945,40.93],[-73.345,40.63],[-73.982,40.628],[-73.952325,40.75075],[-74.25671,40.47351],[-73.96244,40.42763],[-74.17838,39.70926],[-74.90604,38.93954],[-74.98041,39.1964],[-75.20002,39.24845],[-75.52805,39.4985],[-75.32,38.96],[-75.071835,38.782032],[-75.05673,38.40412],[-75.37747,38.01551],[-75.94023,37.21689],[-76.03127,37.2566],[-75.72205,37.93705],[-76.23287,38.319215],[-76.35,39.15],[-76.542725,38.717615],[-76.32933,38.08326],[-76.989998,38.239992],[-76.30162,37.917945],[-76.25874,36.9664],[-75.9718,36.89726],[-75.86804,36.55125],[-75.72749,35.55074],[-76.36318,34.80854],[-77.397635,34.51201],[-78.05496,33.92547],[-78.55435,33.86133],[-79.06067,33.49395],[-79.20357,33.15839],[-80.301325,32.509355],[-80.86498,32.0333],[-81.33629,31.44049],[-81.49042,30.72999],[-81.31371,30.03552],[-80.98,29.18],[-80.535585,28.47213],[-80.53,28.04],[-80.056539,26.88],[-80.088015,26.205765],[-80.13156,25.816775],[-80.38103,25.20616],[-80.68,25.08],[-81.17213,25.20126],[-81.33,25.64],[-81.71,25.87],[-82.24,26.73],[-82.70515,27.49504],[-82.85526,27.88624],[-82.65,28.55],[-82.93,29.1],[-83.70959,29.93656],[-84.1,30.09],[-85.10882,29.63615],[-85.28784,29.68612],[-85.7731,30.15261],[-86.4,30.4],[-87.53036,30.27433],[-88.41782,30.3849],[-89.18049,30.31598],[-89.593831,30.159994],[-89.413735,29.89419],[-89.43,29.48864],[-89.21767,29.29108],[-89.40823,29.15961],[-89.77928,29.30714],[-90.15463,29.11743],[-90.880225,29.148535],[-91.626785,29.677],[-92.49906,29.5523],[-93.22637,29.78375],[-93.84842,29.71363],[-94.69,29.48],[-95.60026,28.73863],[-96.59404,28.30748],[-97.14,27.83],[-97.37,27.38],[-97.38,26.69],[-97.33,26.21],[-97.14,25.87],[-97.53,25.84],[-98.24,26.06],[-99.02,26.37],[-99.3,26.84],[-99.52,27.54],[-100.11,28.11],[-100.45584,28.69612],[-100.9576,29.38071],[-101.6624,29.7793],[-102.48,29.76],[-103.11,28.97],[-103.94,29.27],[-104.45697,29.57196],[-104.70575,30.12173],[-105.03737,30.64402],[-105.63159,31.08383],[-106.1429,31.39995],[-106.50759,31.75452],[-108.24,31.754854],[-108.24194,31.34222],[-109.035,31.34194],[-111.02361,31.33472],[-113.30498,32.03914],[-114.815,32.52528],[-114.72139,32.72083],[-115.99135,32.61239],[-117.12776,32.53534],[-117.295938,33.046225],[-117.944,33.621236],[-118.410602,33.740909],[-118.519895,34.027782],[-119.081,34.078],[-119.438841,34.348477],[-120.36778,34.44711],[-120.62286,34.60855],[-120.74433,35.15686],[-121.71457,36.16153],[-122.54747,37.55176],[-122.51201,37.78339],[-122.95319,38.11371],[-123.7272,38.95166],[-123.86517,39.76699],[-124.39807,40.3132],[-124.17886,41.14202],[-124.2137,41.99964],[-124.53284,42.76599],[-124.14214,43.70838],[-124.020535,44.615895],[-123.89893,45.52341],[-124.079635,46.86475],[-124.39567,47.72017],[-124.68721,48.184433],[-124.566101,48.379715],[-123.12,48.04],[-122.58736,47.096],[-122.34,47.36],[-122.5,48.18],[-122.84,49],[-120,49],[-117.03121,49],[-116.04818,49],[-113,49],[-110.05,49],[-107.05,49],[-104.04826,48.99986],[-100.65,49],[-97.22872,49.0007],[-95.15907,49],[-95.15609,49.38425],[-94.81758,49.38905]]],[[[-153.006314,57.115842],[-154.00509,56.734677],[-154.516403,56.992749],[-154.670993,57.461196],[-153.76278,57.816575],[-153.228729,57.968968],[-152.564791,57.901427],[-152.141147,57.591059],[-153.006314,57.115842]]],[[[-165.579164,59.909987],[-166.19277,59.754441],[-166.848337,59.941406],[-167.455277,60.213069],[-166.467792,60.38417],[-165.67443,60.293607],[-165.579164,59.909987]]],[[[-171.731657,63.782515],[-171.114434,63.592191],[-170.491112,63.694975],[-169.682505,63.431116],[-168.689439,63.297506],[-168.771941,63.188598],[-169.52944,62.976931],[-170.290556,63.194438],[-170.671386,63.375822],[-171.553063,63.317789],[-171.791111,63.405846],[-171.731657,63.782515]]],[[[-155.06779,71.147776],[-154.344165,70.696409],[-153.900006,70.889989],[-152.210006,70.829992],[-152.270002,70.600006],[-150.739992,70.430017],[-149.720003,70.53001],[-147.613362,70.214035],[-145.68999,70.12001],[-144.920011,69.989992],[-143.589446,70.152514],[-142.07251,69.851938],[-140.985988,69.711998],[-140.992499,66.000029],[-140.99777,60.306397],[-140.012998,60.276838],[-139.039,60.000007],[-138.34089,59.56211],[-137.4525,58.905],[-136.47972,59.46389],[-135.47583,59.78778],[-134.945,59.27056],[-134.27111,58.86111],[-133.355549,58.410285],[-132.73042,57.69289],[-131.70781,56.55212],[-130.00778,55.91583],[-129.979994,55.284998],[-130.53611,54.802753],[-131.085818,55.178906],[-131.967211,55.497776],[-132.250011,56.369996],[-133.539181,57.178887],[-134.078063,58.123068],[-135.038211,58.187715],[-136.628062,58.212209],[-137.800006,58.499995],[-139.867787,59.537762],[-140.825274,59.727517],[-142.574444,60.084447],[-143.958881,59.99918],[-145.925557,60.45861],[-147.114374,60.884656],[-148.224306,60.672989],[-148.018066,59.978329],[-148.570823,59.914173],[-149.727858,59.705658],[-150.608243,59.368211],[-151.716393,59.155821],[-151.859433,59.744984],[-151.409719,60.725803],[-150.346941,61.033588],[-150.621111,61.284425],[-151.895839,60.727198],[-152.57833,60.061657],[-154.019172,59.350279],[-153.287511,58.864728],[-154.232492,58.146374],[-155.307491,57.727795],[-156.308335,57.422774],[-156.556097,56.979985],[-158.117217,56.463608],[-158.433321,55.994154],[-159.603327,55.566686],[-160.28972,55.643581],[-161.223048,55.364735],[-162.237766,55.024187],[-163.069447,54.689737],[-164.785569,54.404173],[-164.942226,54.572225],[-163.84834,55.039431],[-162.870001,55.348043],[-161.804175,55.894986],[-160.563605,56.008055],[-160.07056,56.418055],[-158.684443,57.016675],[-158.461097,57.216921],[-157.72277,57.570001],[-157.550274,58.328326],[-157.041675,58.918885],[-158.194731,58.615802],[-158.517218,58.787781],[-159.058606,58.424186],[-159.711667,58.93139],[-159.981289,58.572549],[-160.355271,59.071123],[-161.355003,58.670838],[-161.968894,58.671665],[-162.054987,59.266925],[-161.874171,59.633621],[-162.518059,59.989724],[-163.818341,59.798056],[-164.662218,60.267484],[-165.346388,60.507496],[-165.350832,61.073895],[-166.121379,61.500019],[-165.734452,62.074997],[-164.919179,62.633076],[-164.562508,63.146378],[-163.753332,63.219449],[-163.067224,63.059459],[-162.260555,63.541936],[-161.53445,63.455817],[-160.772507,63.766108],[-160.958335,64.222799],[-161.518068,64.402788],[-160.777778,64.788604],[-161.391926,64.777235],[-162.45305,64.559445],[-162.757786,64.338605],[-163.546394,64.55916],[-164.96083,64.446945],[-166.425288,64.686672],[-166.845004,65.088896],[-168.11056,65.669997],[-166.705271,66.088318],[-164.47471,66.57666],[-163.652512,66.57666],[-163.788602,66.077207],[-161.677774,66.11612],[-162.489715,66.735565],[-163.719717,67.116395],[-164.430991,67.616338],[-165.390287,68.042772],[-166.764441,68.358877],[-166.204707,68.883031],[-164.430811,68.915535],[-163.168614,69.371115],[-162.930566,69.858062],[-161.908897,70.33333],[-160.934797,70.44769],[-159.039176,70.891642],[-158.119723,70.824721],[-156.580825,71.357764],[-155.06779,71.147776]]]]}}]};
+const INVALID_DATES = 24;
 
 const $ = id => document.getElementById(id);
-const filters = {model:$('modelFilter'), year:$('yearFilter'), city:$('cityFilter'), pay:$('payFilter')};
-const fmtUSD = n => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
-const countBy = (arr,keyFn) => arr.reduce((a,x)=>{const k=keyFn(x);a[k]=(a[k]||0)+1;return a},{});
-const entriesDesc = obj => Object.entries(obj).sort((a,b)=>b[1]-a[1]);
+const filters = {
+  model: $('modelFilter'),
+  year: $('yearFilter'),
+  city: $('cityFilter'),
+  pay: $('payFilter'),
+  start: $('dateStart'),
+  end: $('dateEnd')
+};
 
-function populate(select, values, label){
-  select.innerHTML = `<option value="">Todos — ${label}</option>` + [...new Set(values)].sort((a,b)=>String(a).localeCompare(String(b),'pt-BR',{numeric:true})).map(v=>`<option>${v}</option>`).join('');
-}
-populate(filters.model, DATA.map(d=>d.model), 'modelos');
-populate(filters.year, DATA.map(d=>d.model_year).filter(Boolean), 'anos');
-populate(filters.city, DATA.map(d=>d.city), 'cidades');
-populate(filters.pay, DATA.map(d=>d.pay_method), 'pagamentos');
+const fmtUSD = value => new Intl.NumberFormat('pt-BR', {
+  style:'currency', currency:'USD', maximumFractionDigits:0
+}).format(value || 0);
 
-function filtered(){
-  return DATA.filter(d =>
-    (!filters.model.value || d.model===filters.model.value) &&
-    (!filters.year.value || String(d.model_year)===filters.year.value) &&
-    (!filters.city.value || d.city===filters.city.value) &&
-    (!filters.pay.value || d.pay_method===filters.pay.value)
-  );
+const fmtInt = value => new Intl.NumberFormat('pt-BR').format(value || 0);
+const countBy = (arr, fn) => arr.reduce((acc, item) => {
+  const key = fn(item);
+  acc[key] = (acc[key] || 0) + 1;
+  return acc;
+}, {});
+const sumBy = (arr, fn) => arr.reduce((sum, item) => sum + (+fn(item) || 0), 0);
+const sortedEntries = obj => Object.entries(obj).sort((a,b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+
+function uniqueSorted(values){
+  return [...new Set(values.filter(v => v !== null && v !== undefined && v !== ''))]
+    .sort((a,b) => String(a).localeCompare(String(b),'pt-BR',{numeric:true}));
+}
+function fillSelect(select, values, label){
+  select.innerHTML = `<option value="">Todos — ${label}</option>` +
+    values.map(v => `<option value="${String(v).replaceAll('"','&quot;')}">${v}</option>`).join('');
+}
+fillSelect(filters.model, uniqueSorted(DATA.map(d=>d.model)), 'modelos');
+fillSelect(filters.year, uniqueSorted(DATA.map(d=>d.model_year)), 'anos');
+fillSelect(filters.city, uniqueSorted(DATA.map(d=>d.city)), 'cidades');
+fillSelect(filters.pay, uniqueSorted(DATA.map(d=>d.pay_method)), 'pagamentos');
+
+$('modelCount').textContent = uniqueSorted(DATA.map(d=>d.model)).length;
+$('yearCount').textContent = uniqueSorted(DATA.map(d=>d.model_year)).length;
+$('cityCount').textContent = uniqueSorted(DATA.map(d=>d.city)).length;
+$('payCount').textContent = uniqueSorted(DATA.map(d=>d.pay_method)).length;
+
+function getFiltered(){
+  const hasPeriod = Boolean(filters.start.value || filters.end.value);
+  return DATA.filter(d => {
+    if (filters.model.value && d.model !== filters.model.value) return false;
+    if (filters.year.value && String(d.model_year) !== filters.year.value) return false;
+    if (filters.city.value && d.city !== filters.city.value) return false;
+    if (filters.pay.value && d.pay_method !== filters.pay.value) return false;
+    if (hasPeriod) {
+      if (!d.date) return false;
+      if (filters.start.value && d.date < filters.start.value) return false;
+      if (filters.end.value && d.date > filters.end.value) return false;
+    }
+    return true;
+  });
 }
 
-function fitCanvas(canvas,height=300){
-  const ratio=window.devicePixelRatio||1, rect=canvas.getBoundingClientRect();
-  canvas.width=Math.max(300,rect.width*ratio); canvas.height=height*ratio;
-  const c=canvas.getContext('2d'); c.setTransform(ratio,0,0,ratio,0,0); return {c,w:rect.width,h:height};
+const charts = {};
+let isDark = false;
+
+function palette(){
+  return isDark ? {
+    text:'#f5f5f3', muted:'#aaaab0', line:'#303036', grid:'#29292e',
+    surface:'#131316', soft:'#1a1a1e', red:'#d5001c', gold:'#b69763', black:'#f4f4f2'
+  } : {
+    text:'#111114', muted:'#727278', line:'#dededb', grid:'#ececea',
+    surface:'#ffffff', soft:'#f8f8f6', red:'#d5001c', gold:'#a7864d', black:'#1c1c1f'
+  };
 }
-function drawEmpty(canvas,msg='Sem dados para o filtro selecionado'){
-  const {c,w,h}=fitCanvas(canvas); c.clearRect(0,0,w,h); c.fillStyle='#888';c.font='13px Arial';c.textAlign='center';c.fillText(msg,w/2,h/2);
-}
-function drawBars(canvas, items, horizontal=false){
-  if(!items.length) return drawEmpty(canvas);
-  const {c,w,h}=fitCanvas(canvas); c.clearRect(0,0,w,h);
-  const margin=horizontal?{l:145,r:25,t:15,b:30}:{l:42,r:15,t:15,b:75};
-  const pw=w-margin.l-margin.r, ph=h-margin.t-margin.b, max=Math.max(...items.map(x=>x[1]),1);
-  c.strokeStyle='#e4e4e4'; c.lineWidth=1; c.fillStyle='#666'; c.font='11px Arial';
-  if(horizontal){
-    const bh=Math.min(28,ph/items.length*.62), gap=ph/items.length;
-    items.forEach((it,i)=>{
-      const y=margin.t+i*gap+(gap-bh)/2, bw=pw*it[1]/max;
-      c.fillStyle=i===0?'#d5001c':'#222225'; c.fillRect(margin.l,y,bw,bh);
-      c.fillStyle='#555'; c.textAlign='right'; c.fillText(it[0].length>20?it[0].slice(0,19)+'…':it[0],margin.l-9,y+bh*.68);
-      c.textAlign='left'; c.fillStyle='#777'; c.fillText(it[1],margin.l+bw+7,y+bh*.68);
-    });
-  }else{
-    c.beginPath(); c.moveTo(margin.l,margin.t); c.lineTo(margin.l,h-margin.b); c.lineTo(w-margin.r,h-margin.b); c.stroke();
-    const slot=pw/items.length, bw=Math.min(48,slot*.56);
-    items.forEach((it,i)=>{
-      const bh=ph*it[1]/max, x=margin.l+i*slot+(slot-bw)/2, y=h-margin.b-bh;
-      c.fillStyle=i===0?'#d5001c':'#222225'; c.fillRect(x,y,bw,bh);
-      c.fillStyle='#555';c.textAlign='center';c.fillText(it[1],x+bw/2,y-7);
-      c.save();c.translate(x+bw/2,h-margin.b+12);c.rotate(-.55);c.textAlign='right';c.fillText(it[0],0,0);c.restore();
-    });
+
+function initCharts(){
+  if (!window.echarts) {
+    $('loadingError').style.display = 'block';
+    return false;
   }
+  echarts.registerMap('USA', USA_GEOJSON);
+  ['mapChart','cityModelChart','yearChart','payChart'].forEach(id => {
+    charts[id] = echarts.init($(id), null, {renderer:'canvas'});
+  });
+  charts.mapChart.on('click', params => {
+    if (params.seriesType === 'effectScatter' && params.name) {
+      filters.city.value = params.name;
+      renderAll();
+      if (window.innerWidth < 980) $('sidebar').classList.remove('open');
+    }
+  });
+  return true;
 }
-function drawDonut(canvas,items){
-  if(!items.length) return drawEmpty(canvas);
-  const {c,w,h}=fitCanvas(canvas);c.clearRect(0,0,w,h);
-  const total=items.reduce((s,x)=>s+x[1],0), cx=w*.34, cy=h*.48, r=Math.min(w,h)*.25;
-  const colors=['#d5001c','#111113','#b39a6b','#77777b','#c7c7c7','#8e0b1d','#50483b','#aaaaae'];
-  let start=-Math.PI/2;
-  items.slice(0,8).forEach((it,i)=>{const ang=it[1]/total*Math.PI*2;c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,r,start,start+ang);c.closePath();c.fillStyle=colors[i%colors.length];c.fill();start+=ang});
-  c.beginPath();c.arc(cx,cy,r*.58,0,Math.PI*2);c.fillStyle='#fff';c.fill();
-  c.fillStyle='#111';c.font='22px Georgia';c.textAlign='center';c.fillText(total,cx,cy+4);c.font='10px Arial';c.fillStyle='#888';c.fillText('VENDAS',cx,cy+21);
-  items.slice(0,7).forEach((it,i)=>{const y=34+i*31,x=w*.64;c.fillStyle=colors[i%colors.length];c.fillRect(x,y,9,9);c.fillStyle='#555';c.font='11px Arial';c.textAlign='left';c.fillText(`${it[0]} · ${Math.round(it[1]/total*100)}%`,x+15,y+9)});
+
+function chartBase(){
+  const p = palette();
+  return {
+    animation:true,
+    animationDuration:650,
+    animationEasing:'cubicOut',
+    textStyle:{fontFamily:'Inter, Arial, sans-serif', color:p.text},
+    tooltip:{
+      trigger:'item',
+      backgroundColor:p.surface,
+      borderColor:p.line,
+      borderWidth:1,
+      textStyle:{color:p.text,fontSize:12},
+      extraCssText:'box-shadow:0 12px 35px rgba(0,0,0,.14);border-radius:10px;'
+    }
+  };
 }
 
-function render(){
-  const d=filtered();
-  $('kpiSales').textContent=d.length;
-  $('kpiRevenue').textContent=fmtUSD(d.reduce((s,x)=>s+x.sales_price,0));
-  const models=entriesDesc(countBy(d,x=>x.model));
-  const years=entriesDesc(countBy(d,x=>x.model_year));
-  $('kpiModel').textContent=models[0]?.[0]||'—';
-  $('kpiYear').textContent=years[0]?.[0]||'—';
-
-  const combos=entriesDesc(countBy(d,x=>`${x.city} · ${x.model}`)).slice(0,8);
-  drawBars($('cityModelChart'),combos,true);
-  drawBars($('yearChart'),years.slice(0,8),false);
-  drawDonut($('payChart'),entriesDesc(countBy(d,x=>x.pay_method)));
-
-  const cityGroups={};
-  d.forEach(x=>{cityGroups[x.city] ||= {}; cityGroups[x.city][x.model]=(cityGroups[x.city][x.model]||0)+1});
-  const leaders=Object.entries(cityGroups).map(([city,m])=>{const top=entriesDesc(m)[0];return [city,top[0],top[1]]}).sort((a,b)=>b[2]-a[2]||a[0].localeCompare(b[0]));
-  $('rankingBody').innerHTML=leaders.length?leaders.map(x=>`<tr><td><span class="city-pill">${x[0]}</span></td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join(''):`<tr><td colspan="3">Sem dados</td></tr>`;
-
-  const topModel=models[0], topYear=years[0], topCity=entriesDesc(countBy(d,x=>x.city))[0];
-  const modelShare=topModel?Math.round(topModel[1]/Math.max(d.length,1)*100):0;
-  $('insight1').textContent=topModel?`${topModel[0]} lidera o portfólio no recorte, com ${topModel[1]} venda(s) e ${modelShare}% do volume. O dado indica a maior atração comercial atual entre os modelos selecionados.`:'Sem dados suficientes para gerar insight.';
-  $('insight2').textContent=topCity?`${topCity[0]} concentra o maior número de vendas (${topCity[1]}). O ranking ao lado mostra qual modelo domina cada cidade e ajuda a orientar estoque e campanhas locais.`:'Sem dados suficientes para gerar insight.';
-  $('insight3').textContent=topYear?`O ano-modelo ${topYear[0]} foi o mais vendido, com ${topYear[1]} unidade(s). Essa concentração ajuda a identificar a preferência do mercado por veículos mais recentes ou por gerações específicas.`:'Sem dados suficientes para gerar insight.';
+function renderMap(data){
+  if (!charts.mapChart) return;
+  const p = palette();
+  const cityAgg = {};
+  data.forEach(d => {
+    if (!d.coords) return;
+    cityAgg[d.city] ||= {city:d.city,state:d.state,count:0,revenue:0,coords:d.coords};
+    cityAgg[d.city].count++;
+    cityAgg[d.city].revenue += d.price;
+  });
+  const points = Object.values(cityAgg).map(x => ({
+    name:x.city,
+    value:[x.coords[0],x.coords[1],x.count,x.revenue],
+    state:x.state
+  }));
+  const max = Math.max(1,...points.map(x=>x.value[2]));
+  charts.mapChart.setOption({
+    ...chartBase(),
+    geo:{
+      map:'USA',
+      roam:true,
+      zoom:1.05,
+      scaleLimit:{min:.85,max:8},
+      itemStyle:{areaColor:p.soft,borderColor:p.line,borderWidth:.8},
+      emphasis:{itemStyle:{areaColor:isDark?'#24242a':'#eeeeeb'},label:{show:false}},
+      silent:false
+    },
+    visualMap:{
+      show:false,min:1,max:max,
+      inRange:{color:[p.gold,p.red]}
+    },
+    series:[{
+      name:'Vendas',
+      type:'effectScatter',
+      coordinateSystem:'geo',
+      data:points,
+      symbolSize:val => 8 + Math.sqrt(val[2]) * 7,
+      rippleEffect:{brushType:'stroke',scale:2.2},
+      itemStyle:{color:p.red,shadowBlur:10,shadowColor:'rgba(213,0,28,.35)'},
+      emphasis:{scale:1.35},
+      tooltip:{
+        formatter:param => {
+          const v=param.value;
+          return `<strong>${param.name}</strong><br>${v[2]} venda(s)<br>${fmtUSD(v[3])} em receita`;
+        }
+      },
+      zlevel:2
+    }]
+  }, true);
 }
-Object.values(filters).forEach(s=>s.addEventListener('change',render));
-$('resetBtn').addEventListener('click',()=>{Object.values(filters).forEach(s=>s.value='');render()});
-window.addEventListener('resize',render);
-render();
+
+function renderCityModel(data){
+  if (!charts.cityModelChart) return;
+  const p = palette();
+  const selectedCity = filters.city.value;
+  let entries;
+  if (selectedCity) {
+    entries = sortedEntries(countBy(data,d=>d.model)).slice(0,10);
+    $('modelCitySub').textContent = `Modelos mais vendidos em ${selectedCity}`;
+  } else {
+    entries = sortedEntries(countBy(data,d=>`${d.city} · ${d.model}`)).slice(0,10);
+    $('modelCitySub').textContent = 'Top combinações cidade × modelo';
+  }
+  charts.cityModelChart.setOption({
+    ...chartBase(),
+    grid:{left:10,right:35,top:12,bottom:8,containLabel:true},
+    xAxis:{
+      type:'value',minInterval:1,
+      axisLine:{show:false},axisTick:{show:false},
+      splitLine:{lineStyle:{color:p.grid}},
+      axisLabel:{color:p.muted}
+    },
+    yAxis:{
+      type:'category',
+      data:entries.map(x=>x[0]).reverse(),
+      axisLine:{show:false},axisTick:{show:false},
+      axisLabel:{color:p.muted,width:175,overflow:'truncate',fontSize:11}
+    },
+    series:[{
+      type:'bar',
+      data:entries.map((x,i)=>({
+        value:x[1],
+        itemStyle:{color:i===0?p.red:(isDark?'#dddde1':'#242427'),borderRadius:[0,7,7,0]}
+      })).reverse(),
+      barMaxWidth:21,
+      label:{show:true,position:'right',color:p.muted,fontSize:11},
+      emphasis:{focus:'series'}
+    }],
+    tooltip:{...chartBase().tooltip,trigger:'axis',axisPointer:{type:'shadow'}}
+  }, true);
+}
+
+function renderYear(data){
+  if (!charts.yearChart) return;
+  const p = palette();
+  const entries = sortedEntries(countBy(data,d=>d.model_year))
+    .sort((a,b)=>Number(a[0])-Number(b[0]));
+  const top = [...entries].sort((a,b)=>b[1]-a[1])[0]?.[0];
+  charts.yearChart.setOption({
+    ...chartBase(),
+    grid:{left:15,right:15,top:25,bottom:45,containLabel:true},
+    xAxis:{
+      type:'category',data:entries.map(x=>x[0]),
+      axisLine:{lineStyle:{color:p.line}},axisTick:{show:false},
+      axisLabel:{color:p.muted,rotate:25}
+    },
+    yAxis:{
+      type:'value',minInterval:1,
+      axisLine:{show:false},axisTick:{show:false},
+      splitLine:{lineStyle:{color:p.grid}},
+      axisLabel:{color:p.muted}
+    },
+    series:[{
+      type:'bar',
+      data:entries.map(x=>({
+        value:x[1],
+        itemStyle:{color:String(x[0])===String(top)?p.red:(isDark?'#e3e3e6':'#232326'),borderRadius:[8,8,0,0]}
+      })),
+      barMaxWidth:42,
+      label:{show:true,position:'top',color:p.muted,fontSize:11}
+    }],
+    tooltip:{...chartBase().tooltip,trigger:'axis',axisPointer:{type:'shadow'}}
+  }, true);
+}
+
+function renderPay(data){
+  if (!charts.payChart) return;
+  const p = palette();
+  const entries = sortedEntries(countBy(data,d=>d.pay_method));
+  const colors = [p.red,p.black,p.gold,'#77777d','#b8b8bc','#8b1020','#655943','#99999e','#c9c9cc'];
+  charts.payChart.setOption({
+    ...chartBase(),
+    color:colors,
+    legend:{
+      type:'scroll',orient:'vertical',right:4,top:'center',
+      textStyle:{color:p.muted,fontSize:10},
+      pageTextStyle:{color:p.muted}
+    },
+    series:[{
+      type:'pie',
+      radius:['45%','70%'],
+      center:['34%','52%'],
+      data:entries.map(x=>({name:x[0],value:x[1]})),
+      avoidLabelOverlap:true,
+      label:{show:false},
+      itemStyle:{borderColor:p.surface,borderWidth:3,borderRadius:5},
+      emphasis:{label:{show:true,fontSize:13,fontWeight:'bold',color:p.text}}
+    }],
+    graphic:[{
+      type:'text',left:'27%',top:'44%',
+      style:{text:String(data.length),fill:p.text,font:'28px Georgia',textAlign:'center'}
+    },{
+      type:'text',left:'27%',top:'55%',
+      style:{text:'VENDAS',fill:p.muted,font:'10px Arial',textAlign:'center'}
+    }]
+  }, true);
+}
+
+function cityLeaders(data){
+  const groups = {};
+  data.forEach(d => {
+    groups[d.city] ||= {rows:[],models:{}};
+    groups[d.city].rows.push(d);
+    groups[d.city].models[d.model] = (groups[d.city].models[d.model] || 0) + 1;
+  });
+  return Object.entries(groups).map(([city,g]) => {
+    const leader = sortedEntries(g.models)[0];
+    const avg = sumBy(g.rows,d=>d.price) / g.rows.length;
+    return {
+      city,
+      model:leader?.[0] || '—',
+      count:g.rows.length,
+      leaderCount:leader?.[1] || 0,
+      share:g.rows.length ? leader[1]/g.rows.length : 0,
+      avg
+    };
+  }).sort((a,b)=>b.count-a.count || b.share-a.share || a.city.localeCompare(b.city));
+}
+
+function renderTable(data){
+  const rows = cityLeaders(data);
+  $('cityTable').innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td><button class="mini-btn city-jump" data-city="${r.city}">${r.city}</button></td>
+      <td><span class="pill">${r.model}</span></td>
+      <td class="num">${fmtInt(r.count)}</td>
+      <td class="num">${Math.round(r.share*100)}%</td>
+      <td class="num">${fmtUSD(r.avg)}</td>
+    </tr>`).join('') : `<tr><td colspan="5">Nenhum registro encontrado para os filtros atuais.</td></tr>`;
+  document.querySelectorAll('.city-jump').forEach(btn => btn.addEventListener('click', () => {
+    filters.city.value = btn.dataset.city;
+    renderAll();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }));
+}
+
+function renderKPIs(data){
+  const revenue = sumBy(data,d=>d.price);
+  const models = sortedEntries(countBy(data,d=>d.model));
+  const years = sortedEntries(countBy(data,d=>d.model_year));
+  $('kpiSales').textContent = fmtInt(data.length);
+  $('kpiRevenue').textContent = fmtUSD(revenue);
+  $('kpiTicket').textContent = data.length ? fmtUSD(revenue/data.length) : '—';
+  $('kpiModel').textContent = models[0]?.[0] || '—';
+  $('kpiModelSub').textContent = models[0] ? `${models[0][1]} venda(s) · ${Math.round(models[0][1]/data.length*100)}% do volume` : 'maior volume no recorte';
+  $('kpiYear').textContent = years[0]?.[0] || '—';
+  $('kpiYearSub').textContent = years[0] ? `${years[0][1]} venda(s) no recorte` : 'mais vendido no período';
+}
+
+function renderInsights(data){
+  if (!data.length) {
+    ['insightPortfolio','insightGeo','insightYear','insightPay'].forEach(id => $(id).textContent='Sem dados suficientes para gerar o insight.');
+    return;
+  }
+  const models = sortedEntries(countBy(data,d=>d.model));
+  const years = sortedEntries(countBy(data,d=>d.model_year));
+  const cities = sortedEntries(countBy(data,d=>d.city));
+  const pays = sortedEntries(countBy(data,d=>d.pay_method));
+  const m=models[0],y=years[0],c=cities[0],p=pays[0];
+  $('insightPortfolio').textContent = `${m[0]} lidera o portfólio com ${m[1]} venda(s), equivalentes a ${Math.round(m[1]/data.length*100)}% do volume filtrado.`;
+  $('insightGeo').textContent = `${c[0]} apresenta a maior concentração de vendas (${c[1]}). Use o mapa ou a tabela para aprofundar o modelo preferido nesse mercado.`;
+  $('insightYear').textContent = `O ano-modelo ${y[0]} foi o mais vendido no recorte, com ${y[1]} unidade(s), indicando a geração de maior aderência comercial.`;
+  $('insightPay').textContent = `${p[0]} é o método dominante, utilizado em ${p[1]} venda(s), ou ${Math.round(p[1]/data.length*100)}% do total filtrado.`;
+}
+
+function renderScope(data){
+  const scope = filters.city.value || (filters.model.value ? filters.model.value : 'Todos os mercados');
+  $('heroScope').textContent = scope;
+  let period = 'Todo o período';
+  if (filters.start.value || filters.end.value) {
+    period = `${filters.start.value || 'início'} → ${filters.end.value || 'fim'}`;
+  }
+  $('heroPeriod').textContent = period;
+  $('heroRows').textContent = `${fmtInt(data.length)} vendas analisadas`;
+  $('sideRecords').textContent = `${fmtInt(data.length)} registros no recorte`;
+}
+
+function renderAll(){
+  const data = getFiltered();
+  renderScope(data);
+  renderKPIs(data);
+  renderInsights(data);
+  renderMap(data);
+  renderCityModel(data);
+  renderYear(data);
+  renderPay(data);
+  renderTable(data);
+}
+
+Object.values(filters).forEach(el => el.addEventListener('change', renderAll));
+
+$('resetBtn').addEventListener('click', () => {
+  Object.values(filters).forEach(el => el.value = '');
+  renderAll();
+});
+$('mapReset').addEventListener('click', () => {
+  filters.city.value = '';
+  if (charts.mapChart) charts.mapChart.dispatchAction({type:'geoRoam',zoom:1});
+  renderAll();
+});
+$('themeBtn').addEventListener('click', () => {
+  isDark = !isDark;
+  document.body.classList.toggle('dark', isDark);
+  localStorage.setItem('porscheDashboardTheme', isDark ? 'dark' : 'light');
+  renderAll();
+});
+$('printBtn').addEventListener('click', () => window.print());
+$('topBtn').addEventListener('click', () => window.scrollTo({top:0,behavior:'smooth'}));
+$('mobileFilterBtn').addEventListener('click', () => $('sidebar').classList.toggle('open'));
+
+$('csvBtn').addEventListener('click', () => {
+  const rows = getFiltered();
+  const headers = ['sale_id','date','model','model_year','price','mileage','pay_method','city','state','status'];
+  const esc = v => `"${String(v ?? '').replaceAll('"','""')}"`;
+  const csv = [headers.join(','), ...rows.map(r => headers.map(h=>esc(r[h])).join(','))].join('\n');
+  const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download='porsche_vendas_filtradas.csv'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+window.addEventListener('resize', () => Object.values(charts).forEach(c => c && c.resize()));
+
+if (localStorage.getItem('porscheDashboardTheme') === 'dark') {
+  isDark = true;
+  document.body.classList.add('dark');
+}
+
+if (initCharts()) renderAll();
 </script>
 </body>
 </html>
